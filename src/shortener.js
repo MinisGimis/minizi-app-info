@@ -9,6 +9,7 @@ const KEY_PREFIX = "link:";
 export const RESERVED_SLUGS = new Set([
   "url",
   "paint",
+  "convert",
   "minizi",
   "robots.txt",
   "favicon.ico",

@@ -9,6 +9,7 @@ import {
   renderUrlShortenerPage,
 } from "./pages.js";
 import { PAINT_HTML } from "./paint.js";
+import { CONVERT_HTML } from "./convert.js";
 import {
   createShortLink,
   lookupShortLink,
@@ -71,6 +72,8 @@ const ROUTES = {
   "/minizi/terms.html": (method) => htmlResponse(MINIZI_TERMS_HTML, method),
   "/paint": (method) => htmlResponse(PAINT_HTML, method),
   "/paint/": (method) => htmlResponse(PAINT_HTML, method),
+  "/convert": (method) => htmlResponse(CONVERT_HTML, method),
+  "/convert/": (method) => htmlResponse(CONVERT_HTML, method),
 };
 
 async function readCreatePayload(request) {

@@ -9,6 +9,7 @@ Public support, privacy policy, and terms & conditions for MiniZi, deployed to C
 - `https://dk3zhang.com/minizi/privacy` — MiniZi Privacy Policy
 - `https://dk3zhang.com/minizi/terms` — MiniZi Terms & Conditions
 - `https://dk3zhang.com/url` — Simple URL shortener (`dk3zhang.com/<slug>`, backed by `LINKS` KV)
+- `https://dk3zhang.com/convert` — Client-side batch file converter (images, JSON/CSV/TSV/YAML/XML, Markdown/HTML/TXT, PDF)
 
 ## Deploying
 
