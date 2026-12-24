@@ -20,6 +20,8 @@ export const RESERVED_SLUGS = new Set([
   "wheel",
   "timeuntil",
   "assets",
+  "sitemap.xml",
+  "llms.txt",
   "minizi",
   "robots.txt",
   "favicon.ico",

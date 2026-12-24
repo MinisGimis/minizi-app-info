@@ -252,6 +252,24 @@ export const HOME_HTML = `<!DOCTYPE html>
       color: #ffffff;
     }
 
+    footer {
+      text-align: center;
+      margin-top: 0.5rem;
+    }
+
+    .contact-link {
+      font-size: 0.78rem;
+      color: rgba(241, 245, 249, 0.55);
+      text-decoration: none;
+      letter-spacing: 0.01em;
+      transition: color 180ms ease;
+    }
+
+    .contact-link:hover,
+    .contact-link:focus-visible {
+      color: rgba(255, 255, 255, 0.92);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .card,
       .card-arrow {
@@ -273,6 +291,10 @@ export const HOME_HTML = `<!DOCTYPE html>
     <nav class="grid" aria-label="Tools">
 ${cardsMarkup}
     </nav>
+
+    <footer>
+      <a class="contact-link" href="mailto:dk3zhang@uwaterloo.ca">dk3zhang@uwaterloo.ca</a>
+    </footer>
   </main>
 </body>
 </html>`;

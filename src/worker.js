@@ -2,11 +2,16 @@ import {
   MINIZI_PRIVACY_HTML,
   MINIZI_SUPPORT_HTML,
   MINIZI_TERMS_HTML,
-  ROBOTS_TXT,
   renderExpiredLinkPage,
   renderPasswordPromptPage,
   renderUrlShortenerPage,
 } from "./pages.js";
+import {
+  LLMS_TXT,
+  ROBOTS_TXT_SEO,
+  SITEMAP_XML,
+  injectSeoTags,
+} from "./seo.js";
 import { HOME_HTML } from "./home.js";
 import { HOME_BG_BASE64 } from "./home_bg.js";
 import { PAINT_HTML } from "./paint.js";
@@ -102,7 +107,7 @@ function redirectHomeResponse() {
 }
 
 const ROUTES = {
-  "/": (method) => htmlResponse(HOME_HTML, method),
+  "/": (method) => htmlResponse(injectSeoTags(HOME_HTML, "/"), method),
   "/assets/lake-bg.jpg": (method) =>
     new Response(method === "HEAD" ? null : getHomeBgBytes(), {
       status: 200,
@@ -112,7 +117,16 @@ const ROUTES = {
         "Cache-Control": "public, max-age=86400, immutable",
       },
     }),
-  "/robots.txt": (method) => textResponse(ROBOTS_TXT, method),
+  "/robots.txt": (method) => textResponse(ROBOTS_TXT_SEO, method),
+  "/sitemap.xml": (method) =>
+    new Response(method === "HEAD" ? null : SITEMAP_XML, {
+      status: 200,
+      headers: {
+        ...BASE_HEADERS,
+        "Content-Type": "application/xml; charset=utf-8",
+      },
+    }),
+  "/llms.txt": (method) => textResponse(LLMS_TXT, method),
   "/minizi": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method, 200, NOINDEX_HEADERS),
   "/minizi/": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method, 200, NOINDEX_HEADERS),
   "/minizi/index.html": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method, 200, NOINDEX_HEADERS),
@@ -122,28 +136,28 @@ const ROUTES = {
   "/minizi/terms": (method) => htmlResponse(MINIZI_TERMS_HTML, method, 200, NOINDEX_HEADERS),
   "/minizi/terms/": (method) => htmlResponse(MINIZI_TERMS_HTML, method, 200, NOINDEX_HEADERS),
   "/minizi/terms.html": (method) => htmlResponse(MINIZI_TERMS_HTML, method, 200, NOINDEX_HEADERS),
-  "/paint": (method) => htmlResponse(PAINT_HTML, method),
-  "/paint/": (method) => htmlResponse(PAINT_HTML, method),
-  "/convert": (method) => htmlResponse(CONVERT_HTML, method),
-  "/convert/": (method) => htmlResponse(CONVERT_HTML, method),
-  "/json": (method) => htmlResponse(JSON_HTML, method),
-  "/json/": (method) => htmlResponse(JSON_HTML, method),
-  "/qrcode": (method) => htmlResponse(QRCODE_HTML, method),
-  "/qrcode/": (method) => htmlResponse(QRCODE_HTML, method),
-  "/text": (method) => htmlResponse(TEXT_HTML, method),
-  "/text/": (method) => htmlResponse(TEXT_HTML, method),
-  "/timezone": (method) => htmlResponse(TIMEZONE_HTML, method),
-  "/timezone/": (method) => htmlResponse(TIMEZONE_HTML, method),
-  "/metadata": (method) => htmlResponse(METADATA_HTML, method),
-  "/metadata/": (method) => htmlResponse(METADATA_HTML, method),
-  "/color": (method) => htmlResponse(COLOR_HTML, method),
-  "/color/": (method) => htmlResponse(COLOR_HTML, method),
-  "/unit": (method) => htmlResponse(UNIT_HTML, method),
-  "/unit/": (method) => htmlResponse(UNIT_HTML, method),
-  "/wheel": (method) => htmlResponse(WHEEL_HTML, method),
-  "/wheel/": (method) => htmlResponse(WHEEL_HTML, method),
-  "/timeuntil": (method) => htmlResponse(TIMEUNTIL_HTML, method),
-  "/timeuntil/": (method) => htmlResponse(TIMEUNTIL_HTML, method),
+  "/paint": (method) => htmlResponse(injectSeoTags(PAINT_HTML, "/paint"), method),
+  "/paint/": (method) => htmlResponse(injectSeoTags(PAINT_HTML, "/paint"), method),
+  "/convert": (method) => htmlResponse(injectSeoTags(CONVERT_HTML, "/convert"), method),
+  "/convert/": (method) => htmlResponse(injectSeoTags(CONVERT_HTML, "/convert"), method),
+  "/json": (method) => htmlResponse(injectSeoTags(JSON_HTML, "/json"), method),
+  "/json/": (method) => htmlResponse(injectSeoTags(JSON_HTML, "/json"), method),
+  "/qrcode": (method) => htmlResponse(injectSeoTags(QRCODE_HTML, "/qrcode"), method),
+  "/qrcode/": (method) => htmlResponse(injectSeoTags(QRCODE_HTML, "/qrcode"), method),
+  "/text": (method) => htmlResponse(injectSeoTags(TEXT_HTML, "/text"), method),
+  "/text/": (method) => htmlResponse(injectSeoTags(TEXT_HTML, "/text"), method),
+  "/timezone": (method) => htmlResponse(injectSeoTags(TIMEZONE_HTML, "/timezone"), method),
+  "/timezone/": (method) => htmlResponse(injectSeoTags(TIMEZONE_HTML, "/timezone"), method),
+  "/metadata": (method) => htmlResponse(injectSeoTags(METADATA_HTML, "/metadata"), method),
+  "/metadata/": (method) => htmlResponse(injectSeoTags(METADATA_HTML, "/metadata"), method),
+  "/color": (method) => htmlResponse(injectSeoTags(COLOR_HTML, "/color"), method),
+  "/color/": (method) => htmlResponse(injectSeoTags(COLOR_HTML, "/color"), method),
+  "/unit": (method) => htmlResponse(injectSeoTags(UNIT_HTML, "/unit"), method),
+  "/unit/": (method) => htmlResponse(injectSeoTags(UNIT_HTML, "/unit"), method),
+  "/wheel": (method) => htmlResponse(injectSeoTags(WHEEL_HTML, "/wheel"), method),
+  "/wheel/": (method) => htmlResponse(injectSeoTags(WHEEL_HTML, "/wheel"), method),
+  "/timeuntil": (method) => htmlResponse(injectSeoTags(TIMEUNTIL_HTML, "/timeuntil"), method),
+  "/timeuntil/": (method) => htmlResponse(injectSeoTags(TIMEUNTIL_HTML, "/timeuntil"), method),
 };
 
 async function readCreatePayload(request) {
@@ -368,7 +382,7 @@ export default {
           }),
         );
         return htmlResponse(
-          renderUrlShortenerPage({ origin: url.origin }),
+          injectSeoTags(renderUrlShortenerPage({ origin: url.origin }), "/url"),
           method,
           200,
           PUBLIC_NO_STORE_HEADERS,

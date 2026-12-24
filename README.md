@@ -19,6 +19,8 @@ Public support, privacy policy, and terms & conditions for MiniZi, deployed to C
 - `https://dk3zhang.com/unit` — Unit converter
 - `https://dk3zhang.com/wheel` — Spin wheel, coin flip, and dice roller
 - `https://dk3zhang.com/timeuntil` — Shareable URL-encoded countdown timer
+- `https://dk3zhang.com/sitemap.xml` — XML sitemap for public routes only
+- `https://dk3zhang.com/llms.txt` — LLM discovery index for public routes only
 
 ## Deploying
 
