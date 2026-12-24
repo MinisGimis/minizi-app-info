@@ -12,6 +12,14 @@ import { HOME_BG_BASE64 } from "./home_bg.js";
 import { PAINT_HTML } from "./paint.js";
 import { CONVERT_HTML } from "./convert.js";
 import { JSON_HTML } from "./json.js";
+import { QRCODE_HTML } from "./qrcode.js";
+import { TEXT_HTML } from "./text.js";
+import { TIMEZONE_HTML } from "./timezone.js";
+import { METADATA_HTML } from "./metadata.js";
+import { COLOR_HTML } from "./color.js";
+import { UNIT_HTML } from "./unit.js";
+import { WHEEL_HTML } from "./wheel.js";
+import { TIMEUNTIL_HTML } from "./timeuntil.js";
 import {
   createShortLink,
   lookupShortLink,
@@ -120,6 +128,22 @@ const ROUTES = {
   "/convert/": (method) => htmlResponse(CONVERT_HTML, method),
   "/json": (method) => htmlResponse(JSON_HTML, method),
   "/json/": (method) => htmlResponse(JSON_HTML, method),
+  "/qrcode": (method) => htmlResponse(QRCODE_HTML, method),
+  "/qrcode/": (method) => htmlResponse(QRCODE_HTML, method),
+  "/text": (method) => htmlResponse(TEXT_HTML, method),
+  "/text/": (method) => htmlResponse(TEXT_HTML, method),
+  "/timezone": (method) => htmlResponse(TIMEZONE_HTML, method),
+  "/timezone/": (method) => htmlResponse(TIMEZONE_HTML, method),
+  "/metadata": (method) => htmlResponse(METADATA_HTML, method),
+  "/metadata/": (method) => htmlResponse(METADATA_HTML, method),
+  "/color": (method) => htmlResponse(COLOR_HTML, method),
+  "/color/": (method) => htmlResponse(COLOR_HTML, method),
+  "/unit": (method) => htmlResponse(UNIT_HTML, method),
+  "/unit/": (method) => htmlResponse(UNIT_HTML, method),
+  "/wheel": (method) => htmlResponse(WHEEL_HTML, method),
+  "/wheel/": (method) => htmlResponse(WHEEL_HTML, method),
+  "/timeuntil": (method) => htmlResponse(TIMEUNTIL_HTML, method),
+  "/timeuntil/": (method) => htmlResponse(TIMEUNTIL_HTML, method),
 };
 
 async function readCreatePayload(request) {

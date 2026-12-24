@@ -5,14 +5,20 @@ const HUB_ITEMS = [
   {
     href: "/paint",
     label: "Paint",
-    desc: "Simple in-browser drawing canvas",
+    desc: "In-browser drawing canvas",
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="1.8"/></svg>`,
   },
   {
     href: "/url",
     label: "URL Shortener",
-    desc: "Short links with expiry & password",
+    desc: "Short links, expiry & QR codes",
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  },
+  {
+    href: "/qrcode",
+    label: "QR Code",
+    desc: "Generate PNG & SVG QR codes",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3"/></svg>`,
   },
   {
     href: "/convert",
@@ -25,6 +31,48 @@ const HUB_ITEMS = [
     label: "JSON",
     desc: "Format, validate, minify & diff",
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>`,
+  },
+  {
+    href: "/text",
+    label: "Text Tools",
+    desc: "Word count, read time & case",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>`,
+  },
+  {
+    href: "/metadata",
+    label: "Metadata",
+    desc: "View & strip EXIF, XMP & GPS",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  },
+  {
+    href: "/color",
+    label: "Color Palette",
+    desc: "Extract hex codes & eyedropper",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
+  },
+  {
+    href: "/timezone",
+    label: "Time Zones",
+    desc: "World clocks & zone converter",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>`,
+  },
+  {
+    href: "/timeuntil",
+    label: "Time Until",
+    desc: "Shareable countdown links",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>`,
+  },
+  {
+    href: "/unit",
+    label: "Unit Converter",
+    desc: "Length, weight, temp & more",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/><path d="M8 6v4"/><path d="M16 12v4"/><path d="M12 18v-4"/></svg>`,
+  },
+  {
+    href: "/wheel",
+    label: "Random Picker",
+    desc: "Spin wheel, coin flip & dice",
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.36 6.36"/><path d="M12 12 5.64 18.36"/></svg>`,
   },
 ];
 
@@ -77,7 +125,7 @@ export const HOME_HTML = `<!DOCTYPE html>
       position: fixed;
       inset: 0;
       background:
-        linear-gradient(180deg, rgba(10, 19, 16, 0.34) 0%, rgba(10, 19, 16, 0.28) 45%, rgba(8, 16, 14, 0.56) 100%);
+        linear-gradient(180deg, rgba(10, 19, 16, 0.36) 0%, rgba(10, 19, 16, 0.3) 45%, rgba(8, 16, 14, 0.58) 100%);
       z-index: 1;
       pointer-events: none;
     }
@@ -86,9 +134,9 @@ export const HOME_HTML = `<!DOCTYPE html>
       position: relative;
       z-index: 2;
       min-height: 100dvh;
-      max-width: 44rem;
+      max-width: 68rem;
       margin-inline: auto;
-      padding: 2.5rem 1.25rem 3rem;
+      padding: 2.5rem 1.25rem 3.5rem;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -118,15 +166,15 @@ export const HOME_HTML = `<!DOCTYPE html>
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.875rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: 0.8rem;
     }
 
     .card {
       display: flex;
       align-items: center;
-      gap: 0.9rem;
-      padding: 1.1rem 1.15rem;
+      gap: 0.85rem;
+      padding: 0.95rem 1.05rem;
       border-radius: 1rem;
       text-decoration: none;
       color: #f8fafc;
@@ -156,9 +204,9 @@ export const HOME_HTML = `<!DOCTYPE html>
 
     .card-icon {
       flex-shrink: 0;
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: 0.6875rem;
+      width: 2.35rem;
+      height: 2.35rem;
+      border-radius: 0.625rem;
       display: grid;
       place-items: center;
       background: rgba(255, 255, 255, 0.14);
@@ -167,34 +215,34 @@ export const HOME_HTML = `<!DOCTYPE html>
     }
 
     .card-icon svg {
-      width: 1.2rem;
-      height: 1.2rem;
+      width: 1.15rem;
+      height: 1.15rem;
     }
 
     .card-body {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
+      gap: 0.12rem;
       min-width: 0;
       flex: 1;
     }
 
     .card-title {
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 600;
       line-height: 1.25;
       color: #ffffff;
     }
 
     .card-desc {
-      font-size: 0.8125rem;
+      font-size: 0.8rem;
       line-height: 1.3;
       color: rgba(226, 232, 240, 0.84);
     }
 
     .card-arrow {
       flex-shrink: 0;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       color: rgba(255, 255, 255, 0.65);
       transition: transform 180ms ease, color 180ms ease;
     }
@@ -202,15 +250,6 @@ export const HOME_HTML = `<!DOCTYPE html>
     .card:hover .card-arrow {
       transform: translate(2px, -2px);
       color: #ffffff;
-    }
-
-    @media (max-width: 560px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-      .container {
-        padding-top: 2rem;
-      }
     }
 
     @media (prefers-reduced-motion: reduce) {

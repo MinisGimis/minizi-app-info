@@ -1,3 +1,5 @@
+import { QR_CLIENT_JS } from "./qr_lib.js";
+
 const STYLES = `
 :root {
   --bg-light: #fafaf9;
@@ -650,7 +652,7 @@ export function renderUrlShortenerPage({
         </div>`
       : `<div id="status" class="notice" role="status" aria-live="polite" hidden></div>`;
 
-  const script = `
+  const script = `${QR_CLIENT_JS}
     const form = document.getElementById("shorten-form");
     const statusBox = document.getElementById("status");
     const submitBtn = document.getElementById("submit-btn");
@@ -678,6 +680,30 @@ export function renderUrlShortenerPage({
       togglePwdBtn.textContent = showing ? "Show" : "Hide";
     });
 
+    function appendQrPreview(container, urlStr) {
+      try {
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "margin-top:0.9rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.9rem;";
+        const box = document.createElement("div");
+        box.style.cssText = "padding:0.5rem;background:#fff;border-radius:0.5rem;border:1px solid var(--border);line-height:0;";
+        box.innerHTML = QR.toSvg(urlStr, { fg: "#111827", bg: "#ffffff", size: 128 });
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "btn-secondary";
+        dlBtn.textContent = "Download QR PNG";
+        dlBtn.addEventListener("click", () => {
+          const canvas = document.createElement("canvas");
+          QR.drawToCanvas(canvas, urlStr, { fg: "#111827", bg: "#ffffff", size: 512 });
+          const a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = "short-link-qr.png";
+          a.click();
+        });
+        wrap.append(box, dlBtn);
+        container.appendChild(wrap);
+      } catch {}
+    }
+
     function wireCopyButton() {
       const copyBtn = document.getElementById("copy-btn");
       const link = document.getElementById("short-link");
@@ -691,6 +717,7 @@ export function renderUrlShortenerPage({
           copyBtn.textContent = "Select link";
         }
       });
+      if (!statusBox.querySelector("svg")) appendQrPreview(statusBox, link.href);
     }
     wireCopyButton();
 

@@ -943,6 +943,33 @@ export const CONVERT_HTML = `<!DOCTYPE html>
       }
     });
 
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      if (e.target !== dropzone && !dropzone.contains(e.target) && e.dataTransfer?.files?.length) {
+        addFiles(e.dataTransfer.files);
+      }
+    });
+    window.addEventListener("paste", (e) => {
+      const files = Array.from(e.clipboardData?.files || []);
+      if (files.length) {
+        addFiles(files);
+        return;
+      }
+      if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") return;
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgItem = items.find((it) => it.type.startsWith("image/"));
+      if (imgItem) {
+        const f = imgItem.getAsFile();
+        if (f) addFiles([f]);
+      } else {
+        const text = e.clipboardData?.getData("text");
+        if (text) {
+          addFiles([new File([text], "pasted.txt", { type: "text/plain" })]);
+        }
+      }
+    });
+
     clearBtn.addEventListener("click", clearAll);
 
     // ===== Image decoding & encoders =====

@@ -1226,6 +1226,38 @@ select {
       renderDiff();
     });
 
+    // Global drag & drop + paste support
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (!files.length) return;
+      for (const file of files) {
+        const text = await file.text();
+        const target = views.find((v) => !v.text.trim()) || addView("");
+        target.text = text;
+        target.textareaEl.value = text;
+        if (file.name) {
+          target.name = file.name;
+          const nameInput = target.panelEl?.querySelector(".panel-name");
+          if (nameInput) nameInput.value = file.name;
+        }
+        updatePanelStatus(target);
+      }
+      syncDiffSelectors();
+      renderDiff();
+    });
+    window.addEventListener("paste", (e) => {
+      if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") return;
+      const text = e.clipboardData?.getData("text");
+      if (!text) return;
+      const target = views.find((v) => !v.text.trim()) || addView("");
+      target.text = text;
+      target.textareaEl.value = text;
+      updatePanelStatus(target);
+      renderDiff();
+    });
+
     // Start with one clean empty view ready to paste into.
     addView("");
   </script>
