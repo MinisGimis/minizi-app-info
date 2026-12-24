@@ -374,10 +374,6 @@ export const PAINT_HTML = `<!DOCTYPE html>
       max-width: none;
     }
 
-    canvas#canvas.tool-eyedropper {
-      cursor: cell;
-    }
-
     canvas#canvas.tool-text {
       cursor: text;
     }
@@ -533,7 +529,6 @@ export const PAINT_HTML = `<!DOCTYPE html>
       </div>
       <button type="button" data-tool="fill" aria-pressed="false" title="Fill Bucket (G)">Fill</button>
       <button type="button" data-tool="text" aria-pressed="false" title="Text (T)">Text</button>
-      <button type="button" data-tool="eyedropper" aria-pressed="false" title="Color Picker (I)">Pick</button>
     </div>
 
     <div class="group" id="selection-actions" hidden>
@@ -968,7 +963,6 @@ export const PAINT_HTML = `<!DOCTYPE html>
       }
       updateSelectControls();
       updateShapeControls();
-      canvas.classList.toggle("tool-eyedropper", tool === "eyedropper");
       canvas.classList.toggle("tool-text", tool === "text");
     }
 
@@ -1013,13 +1007,6 @@ export const PAINT_HTML = `<!DOCTYPE html>
         Number.parseInt(clean.slice(4, 6), 16),
         255,
       ];
-    }
-
-    function rgbToHex(r, g, b) {
-      return (
-        "#" +
-        [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")
-      );
     }
 
     function floodFill(startXInt, startYInt, fillHex, tolerance = 24) {
@@ -1310,14 +1297,6 @@ export const PAINT_HTML = `<!DOCTYPE html>
       }
 
       const { x, y } = getCanvasCoords(e);
-
-      if (activeTool === "eyedropper") {
-        const px = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
-        setColor(rgbToHex(px[0], px[1], px[2]));
-        setTool("brush");
-        showToast("Picked " + activeColor);
-        return;
-      }
 
       if (activeTool === "fill") {
         floodFill(Math.floor(x), Math.floor(y), activeColor);
@@ -1750,7 +1729,6 @@ export const PAINT_HTML = `<!DOCTYPE html>
         o: "ellipse",
         g: "fill",
         t: "text",
-        i: "eyedropper",
       };
       if (map[key]) {
         setTool(map[key]);
