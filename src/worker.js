@@ -19,13 +19,22 @@ import {
 } from "./shortener.js";
 
 const BASE_HEADERS = {
-  "X-Robots-Tag": "noindex, nofollow",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Cache-Control": "public, max-age=300",
 };
 
+const NOINDEX_HEADERS = {
+  ...BASE_HEADERS,
+  "X-Robots-Tag": "noindex, nofollow",
+};
+
 const NO_STORE_HEADERS = {
+  ...NOINDEX_HEADERS,
+  "Cache-Control": "no-store",
+};
+
+const PUBLIC_NO_STORE_HEADERS = {
   ...BASE_HEADERS,
   "Cache-Control": "no-store",
 };
@@ -96,15 +105,15 @@ const ROUTES = {
       },
     }),
   "/robots.txt": (method) => textResponse(ROBOTS_TXT, method),
-  "/minizi": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method),
-  "/minizi/": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method),
-  "/minizi/index.html": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method),
-  "/minizi/privacy": (method) => htmlResponse(MINIZI_PRIVACY_HTML, method),
-  "/minizi/privacy/": (method) => htmlResponse(MINIZI_PRIVACY_HTML, method),
-  "/minizi/privacy.html": (method) => htmlResponse(MINIZI_PRIVACY_HTML, method),
-  "/minizi/terms": (method) => htmlResponse(MINIZI_TERMS_HTML, method),
-  "/minizi/terms/": (method) => htmlResponse(MINIZI_TERMS_HTML, method),
-  "/minizi/terms.html": (method) => htmlResponse(MINIZI_TERMS_HTML, method),
+  "/minizi": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method, 200, NOINDEX_HEADERS),
+  "/minizi/": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method, 200, NOINDEX_HEADERS),
+  "/minizi/index.html": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method, 200, NOINDEX_HEADERS),
+  "/minizi/privacy": (method) => htmlResponse(MINIZI_PRIVACY_HTML, method, 200, NOINDEX_HEADERS),
+  "/minizi/privacy/": (method) => htmlResponse(MINIZI_PRIVACY_HTML, method, 200, NOINDEX_HEADERS),
+  "/minizi/privacy.html": (method) => htmlResponse(MINIZI_PRIVACY_HTML, method, 200, NOINDEX_HEADERS),
+  "/minizi/terms": (method) => htmlResponse(MINIZI_TERMS_HTML, method, 200, NOINDEX_HEADERS),
+  "/minizi/terms/": (method) => htmlResponse(MINIZI_TERMS_HTML, method, 200, NOINDEX_HEADERS),
+  "/minizi/terms.html": (method) => htmlResponse(MINIZI_TERMS_HTML, method, 200, NOINDEX_HEADERS),
   "/paint": (method) => htmlResponse(PAINT_HTML, method),
   "/paint/": (method) => htmlResponse(PAINT_HTML, method),
   "/convert": (method) => htmlResponse(CONVERT_HTML, method),
@@ -338,7 +347,7 @@ export default {
           renderUrlShortenerPage({ origin: url.origin }),
           method,
           200,
-          NO_STORE_HEADERS,
+          PUBLIC_NO_STORE_HEADERS,
         );
       }
       if (method === "POST") {

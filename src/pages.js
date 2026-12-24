@@ -227,7 +227,7 @@ export const BLANK_ROOT_HTML = `<!DOCTYPE html>
 </html>`;
 
 export const ROBOTS_TXT = `User-agent: *
-Disallow: /
+Allow: /
 `;
 
 function renderMiniziPage({ title, currentPath, bodyHtml }) {
@@ -602,14 +602,14 @@ function formatExpiry(expiresAt) {
   return `Expires ${date.toISOString().slice(0, 10)} (UTC)`;
 }
 
-function renderToolPage({ title, bodyHtml, script = "" }) {
+function renderToolPage({ title, bodyHtml, script = "", robots = "noindex, nofollow" }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="robots" content="noindex, nofollow">
+  <meta name="robots" content="${escapeHtml(robots)}">
   <title>${escapeHtml(title)} | dk3zhang.com</title>
   <style>${STYLES}${FORM_STYLES}</style>
 </head>
@@ -786,6 +786,7 @@ export function renderUrlShortenerPage({
 
   return renderToolPage({
     title: "URL Shortener",
+    robots: "index, follow",
     bodyHtml: `
       <h1>URL Shortener</h1>
       <p class="meta">Create a short link on ${escapeHtml(host)}.</p>
