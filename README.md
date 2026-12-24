@@ -4,7 +4,7 @@ Public support, privacy policy, and terms & conditions for MiniZi, deployed to C
 
 ## Routes
 
-- `https://dk3zhang.com/` — Orbital navigation hub (excludes `/minizi` and custom short links; unrecognized paths redirect here)
+- `https://dk3zhang.com/` — Minimal glass navigation hub (excludes `/minizi` and custom short links; unrecognized paths redirect here)
 - `https://dk3zhang.com/minizi/` — MiniZi Support
 - `https://dk3zhang.com/minizi/privacy` — MiniZi Privacy Policy
 - `https://dk3zhang.com/minizi/terms` — MiniZi Terms & Conditions
