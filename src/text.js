@@ -52,7 +52,7 @@ textarea {
     <header>
       <div>
         <h1>Text Tools &amp; Word Counter</h1>
-        <p class="hint">Paste text or drag &amp; drop a .txt / .md file. Runs locally in your browser.</p>
+        <p class="hint">Paste text or drop a .txt / .md file.</p>
       </div>
       <a class="back-link" href="/">&larr; dk3zhang.com</a>
     </header>

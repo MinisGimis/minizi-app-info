@@ -62,7 +62,7 @@ header h1 { margin: 0; font-size: clamp(1.25rem, 2.5vw, 1.55rem); letter-spacing
     <header>
       <div>
         <h1>Metadata Viewer &amp; Eraser</h1>
-        <p class="hint">Inspect and strip EXIF, XMP, IPTC, GPS, and text chunks locally. Nothing is uploaded.</p>
+        <p class="hint">Inspect and strip EXIF, XMP, IPTC, GPS, and text chunks.</p>
       </div>
       <a class="back-link" href="/">&larr; dk3zhang.com</a>
     </header>

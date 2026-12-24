@@ -83,7 +83,7 @@ textarea { min-height: 6rem; resize: vertical; }
     <header>
       <div>
         <h1>QR Code Generator</h1>
-        <p class="hint">Generated locally in your browser. Paste text or drop a .txt file anywhere.</p>
+        <p class="hint">Paste text or drop a .txt file anywhere.</p>
       </div>
       <a class="back-link" href="/">&larr; dk3zhang.com</a>
     </header>

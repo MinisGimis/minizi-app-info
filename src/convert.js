@@ -488,9 +488,8 @@ export const CONVERT_HTML = `<!DOCTYPE html>
     <main>
       <div class="heading-row">
         <h1>File Converter</h1>
-        <span class="privacy-pill">Runs locally in browser</span>
       </div>
-      <p class="subtitle">Drop one or more files to see what you can convert them into. Nothing is uploaded.</p>
+      <p class="subtitle">Drop one or more files to see what you can convert them into.</p>
 
       <label id="dropzone" class="dropzone" for="file-input">
         <input id="file-input" type="file" multiple class="visually-hidden">

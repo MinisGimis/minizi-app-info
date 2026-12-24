@@ -855,7 +855,7 @@ export function renderUrlShortenerPage({
               enterkeyhint="next"
             >
           </div>
-          <p id="slug-hint" class="hint">Leave blank for a random 6-character code. Existing links are never overwritten.</p>
+          <p id="slug-hint" class="hint">Leave blank for a random 6 character code. Existing links are never overwritten.</p>
         </div>
 
         <fieldset>

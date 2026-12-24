@@ -535,7 +535,7 @@ select {
     <header class="top-bar">
       <div class="title-group">
         <h1>JSON Formatter &amp; Diff</h1>
-        <p>Runs locally in your browser. Nothing is uploaded. Add multiple views to compare.</p>
+        <p>Add multiple views to compare.</p>
       </div>
       <div class="global-actions">
         <label class="indent-label" for="indent-select">
@@ -1124,8 +1124,8 @@ select {
           const tr = document.createElement("tr");
           tr.className = c.type === "added" ? "diff-row-add" : c.type === "removed" ? "diff-row-rem" : "diff-row-chg";
           const symbol = c.type === "added" ? "+ Added" : c.type === "removed" ? "- Removed" : "~ Changed";
-          const beforeText = c.type === "added" ? "—" : shortVal(c.before);
-          const afterText = c.type === "removed" ? "—" : shortVal(c.after);
+          const beforeText = c.type === "added" ? "" : shortVal(c.before);
+          const afterText = c.type === "removed" ? "" : shortVal(c.after);
           for (const val of [symbol, c.path, beforeText, afterText]) {
             const td = document.createElement("td");
             td.textContent = val;

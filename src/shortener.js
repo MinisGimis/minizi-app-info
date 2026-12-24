@@ -190,7 +190,7 @@ export async function createShortLink(kv, input) {
         ok: false,
         status: 400,
         error:
-          "Custom link must be 1–64 characters using lowercase letters, numbers, hyphens, or underscores.",
+          "Custom link must be 1 to 64 characters using lowercase letters, numbers, hyphens, or underscores.",
       };
     }
     if (RESERVED_SLUGS.has(rawCustom)) {

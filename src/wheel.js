@@ -54,15 +54,50 @@ textarea {
   background: var(--accent-soft); border: 1px solid var(--accent); font-size: 1.35rem; font-weight: 700;
 }
 .center-stage { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.5rem 0; }
+.coin-stage { perspective: 700px; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
 .coin {
-  width: 128px; height: 128px; border-radius: 50%; display: grid; place-items: center;
+  width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center;
   background: var(--accent-soft); border: 4px solid var(--accent); font-size: 1.5rem; font-weight: 700;
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
 }
-.dice-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+.coin-shadow {
+  width: 84px; height: 12px; border-radius: 50%; background: rgba(0, 0, 0, 0.22);
+  transform: scale(1); transition: transform 350ms ease, opacity 350ms ease;
+}
+.coin.is-flipping { animation: coin-toss 900ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+.coin-shadow.is-flipping { animation: shadow-toss 900ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+@keyframes coin-toss {
+  0% { transform: translateY(0) rotateX(0deg) scale(1); }
+  45% { transform: translateY(-90px) rotateX(900deg) scale(1.12); }
+  100% { transform: translateY(0) rotateX(1800deg) scale(1); }
+}
+@keyframes shadow-toss {
+  0% { transform: scale(1); opacity: 0.9; }
+  45% { transform: scale(0.45); opacity: 0.3; }
+  100% { transform: scale(1); opacity: 0.9; }
+}
+.dice-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; min-height: 76px; align-items: center; }
 .die {
   min-width: 72px; height: 72px; border-radius: 0.85rem; display: grid; place-items: center;
   background: var(--bg); border: 2px solid var(--accent); font-size: 1.9rem; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.die.is-rolling { animation: die-tumble 140ms linear infinite; }
+.die.is-landed { animation: die-pop 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes die-tumble {
+  0% { transform: rotate(0deg) scale(0.95); }
+  25% { transform: rotate(-12deg) translateY(-4px) scale(1.03); }
+  50% { transform: rotate(10deg) translateY(2px) scale(0.96); }
+  75% { transform: rotate(-8deg) translateY(-3px) scale(1.04); }
+  100% { transform: rotate(0deg) scale(0.95); }
+}
+@keyframes die-pop {
+  0% { transform: scale(0.86); }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coin.is-flipping, .coin-shadow.is-flipping, .die.is-rolling, .die.is-landed { animation: none; }
 }
 select, input[type="number"] {
   font: inherit; min-height: 42px; padding: 0.4rem 0.65rem; border: 1px solid var(--border);
@@ -113,7 +148,10 @@ Thai</textarea>
 
       <section class="card" id="panel-coin" hidden>
         <div class="center-stage">
-          <div class="coin" id="coin-face" aria-live="polite">?</div>
+          <div class="coin-stage">
+            <div class="coin" id="coin-face" aria-live="polite">?</div>
+            <div class="coin-shadow" id="coin-shadow" aria-hidden="true"></div>
+          </div>
           <button type="button" class="btn btn-primary" id="flip-btn">Flip coin</button>
           <div id="coin-stats" style="color:var(--muted);font-size:0.875rem;">Heads: 0 · Tails: 0</div>
         </div>
@@ -270,16 +308,37 @@ Thai</textarea>
     drawWheel();
 
     // Coin Flip
-    let heads = 0, tails = 0, flips = 0;
+    let heads = 0, tails = 0, flipping = false;
     const coinFace = document.getElementById("coin-face");
+    const coinShadow = document.getElementById("coin-shadow");
     const coinStats = document.getElementById("coin-stats");
-    document.getElementById("flip-btn").addEventListener("click", () => {
+    const flipBtn = document.getElementById("flip-btn");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    flipBtn.addEventListener("click", () => {
+      if (flipping) return;
+      flipping = true;
+      flipBtn.disabled = true;
       const isHeads = randInt(2) === 0;
-      flips++;
-      coinFace.style.transform = "rotateY(" + (flips * 720) + "deg)";
-      if (isHeads) heads++; else tails++;
-      coinFace.textContent = isHeads ? "Heads" : "Tails";
-      coinStats.textContent = "Heads: " + heads + " · Tails: " + tails;
+      const finish = () => {
+        if (isHeads) heads++; else tails++;
+        coinFace.textContent = isHeads ? "Heads" : "Tails";
+        coinStats.textContent = "Heads: " + heads + " · Tails: " + tails;
+        coinFace.classList.remove("is-flipping");
+        coinShadow.classList.remove("is-flipping");
+        flipping = false;
+        flipBtn.disabled = false;
+      };
+      if (reducedMotion) {
+        finish();
+        return;
+      }
+      coinFace.textContent = "...";
+      coinFace.classList.remove("is-flipping");
+      coinShadow.classList.remove("is-flipping");
+      void coinFace.offsetWidth;
+      coinFace.classList.add("is-flipping");
+      coinShadow.classList.add("is-flipping");
+      setTimeout(finish, 900);
     });
 
     // Dice Roll
@@ -287,19 +346,48 @@ Thai</textarea>
     const diceSides = document.getElementById("dice-sides");
     const diceGrid = document.getElementById("dice-grid");
     const diceTotal = document.getElementById("dice-total");
-    document.getElementById("roll-btn").addEventListener("click", () => {
+    const rollBtn = document.getElementById("roll-btn");
+    let rolling = false;
+    rollBtn.addEventListener("click", () => {
+      if (rolling) return;
       const count = Math.min(12, Math.max(1, parseInt(diceCount.value, 10) || 1));
       const sides = parseInt(diceSides.value, 10) || 6;
+      const finals = Array.from({ length: count }, () => randInt(sides) + 1);
+      const total = finals.reduce((a, b) => a + b, 0);
+
       diceGrid.textContent = "";
-      let total = 0;
-      for (let i = 0; i < count; i++) {
-        const val = randInt(sides) + 1;
-        total += val;
+      const dieEls = finals.map((v) => {
         const d = document.createElement("div");
-        d.className = "die"; d.textContent = String(val);
+        d.className = "die";
+        d.textContent = reducedMotion ? String(v) : String(randInt(sides) + 1);
         diceGrid.appendChild(d);
+        return d;
+      });
+
+      if (reducedMotion) {
+        diceTotal.textContent = count > 1 ? "Total: " + total : "Rolled: " + total;
+        return;
       }
-      diceTotal.textContent = count > 1 ? "Total: " + total : "Rolled: " + total;
+
+      rolling = true;
+      rollBtn.disabled = true;
+      diceTotal.textContent = "Rolling...";
+      dieEls.forEach((d) => d.classList.add("is-rolling"));
+      const iv = setInterval(() => {
+        dieEls.forEach((d) => { d.textContent = String(randInt(sides) + 1); });
+      }, 70);
+
+      setTimeout(() => {
+        clearInterval(iv);
+        dieEls.forEach((d, i) => {
+          d.classList.remove("is-rolling");
+          d.textContent = String(finals[i]);
+          d.classList.add("is-landed");
+        });
+        diceTotal.textContent = count > 1 ? "Total: " + total : "Rolled: " + total;
+        rolling = false;
+        rollBtn.disabled = false;
+      }, 650);
     });
   </script>
 </body>

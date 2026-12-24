@@ -588,7 +588,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
   <footer class="statusbar">
     <div class="status-items">
       <span id="status-dims">1000 × 640</span>
-      <span id="status-coords">—</span>
+      <span id="status-coords"></span>
       <span id="status-hint">Tip: Paste (Ctrl/Cmd+V) or drop images to place &amp; drag · Enter applies · Esc cancels</span>
     </div>
     <span id="toast" class="toast" role="status" aria-live="polite"></span>
@@ -774,7 +774,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     function createFloatingSelection({ x, y, w, h, contentCanvas, baseBefore, hadEdited, isPaste = false }) {
       const el = document.createElement("div");
       el.className = "selection-overlay";
-      el.setAttribute("aria-label", "Active selection — drag to move, corners to resize");
+      el.setAttribute("aria-label", "Active selection, drag to move, corners to resize");
 
       contentCanvas.style.width = "100%";
       contentCanvas.style.height = "100%";
@@ -1401,7 +1401,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     canvas.addEventListener("pointerup", finishStroke);
     canvas.addEventListener("pointercancel", finishStroke);
     canvas.addEventListener("pointerleave", () => {
-      statusCoords.textContent = "—";
+      statusCoords.textContent = "";
     });
 
     function resizeCanvas(newW, newH) {
@@ -1511,7 +1511,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
         }
         showToast("No image found on clipboard", true);
       } catch {
-        showToast("Clipboard blocked — press Ctrl/Cmd+V instead", true);
+        showToast("Clipboard blocked, press Ctrl/Cmd+V instead", true);
       }
     });
 
