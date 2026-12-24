@@ -10,6 +10,7 @@ export const RESERVED_SLUGS = new Set([
   "url",
   "paint",
   "convert",
+  "json",
   "minizi",
   "robots.txt",
   "favicon.ico",

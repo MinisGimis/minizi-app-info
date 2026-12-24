@@ -10,6 +10,7 @@ import {
 } from "./pages.js";
 import { PAINT_HTML } from "./paint.js";
 import { CONVERT_HTML } from "./convert.js";
+import { JSON_HTML } from "./json.js";
 import {
   createShortLink,
   lookupShortLink,
@@ -74,6 +75,8 @@ const ROUTES = {
   "/paint/": (method) => htmlResponse(PAINT_HTML, method),
   "/convert": (method) => htmlResponse(CONVERT_HTML, method),
   "/convert/": (method) => htmlResponse(CONVERT_HTML, method),
+  "/json": (method) => htmlResponse(JSON_HTML, method),
+  "/json/": (method) => htmlResponse(JSON_HTML, method),
 };
 
 async function readCreatePayload(request) {
