@@ -4,7 +4,15 @@ import {
   MINIZI_SUPPORT_HTML,
   MINIZI_TERMS_HTML,
   ROBOTS_TXT,
+  renderExpiredLinkPage,
+  renderPasswordPromptPage,
+  renderUrlShortenerPage,
 } from "./pages.js";
+import {
+  createShortLink,
+  lookupShortLink,
+  verifyPassword,
+} from "./shortener.js";
 
 const BASE_HEADERS = {
   "X-Robots-Tag": "noindex, nofollow",
@@ -13,22 +21,37 @@ const BASE_HEADERS = {
   "Cache-Control": "public, max-age=300",
 };
 
-function htmlResponse(body, method, status = 200) {
+const NO_STORE_HEADERS = {
+  ...BASE_HEADERS,
+  "Cache-Control": "no-store",
+};
+
+function htmlResponse(body, method, status = 200, headers = BASE_HEADERS) {
   return new Response(method === "HEAD" ? null : body, {
     status,
     headers: {
-      ...BASE_HEADERS,
+      ...headers,
       "Content-Type": "text/html; charset=utf-8",
     },
   });
 }
 
-function textResponse(body, method, status = 200) {
+function textResponse(body, method, status = 200, headers = BASE_HEADERS) {
   return new Response(method === "HEAD" ? null : body, {
     status,
     headers: {
-      ...BASE_HEADERS,
+      ...headers,
       "Content-Type": "text/plain; charset=utf-8",
+    },
+  });
+}
+
+function jsonResponse(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      ...NO_STORE_HEADERS,
+      "Content-Type": "application/json; charset=utf-8",
     },
   });
 }
@@ -47,30 +70,257 @@ const ROUTES = {
   "/minizi/terms.html": (method) => htmlResponse(MINIZI_TERMS_HTML, method),
 };
 
+async function readCreatePayload(request) {
+  const contentType = request.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    try {
+      const body = await request.json();
+      return body && typeof body === "object" ? body : {};
+    } catch {
+      return {};
+    }
+  }
+  if (
+    contentType.includes("application/x-www-form-urlencoded") ||
+    contentType.includes("multipart/form-data")
+  ) {
+    const form = await request.formData();
+    return {
+      url: String(form.get("url") || ""),
+      customSlug: String(form.get("customSlug") || ""),
+      expiryMode: String(form.get("expiryMode") || "1m"),
+      expiryDate: String(form.get("expiryDate") || ""),
+      password: String(form.get("password") || ""),
+    };
+  }
+  return {};
+}
+
+async function handleCreateRequest(request, env, url) {
+  const wantsJson = (request.headers.get("accept") || "").includes(
+    "application/json",
+  );
+  if (!env?.LINKS) {
+    console.error(JSON.stringify({ message: "missing LINKS kv binding" }));
+    const error = "URL storage is not configured yet.";
+    if (wantsJson) return jsonResponse({ error }, 503);
+    return htmlResponse(
+      renderUrlShortenerPage({ origin: url.origin, error }),
+      "POST",
+      503,
+      NO_STORE_HEADERS,
+    );
+  }
+
+  const input = await readCreatePayload(request);
+  const result = await createShortLink(env.LINKS, input);
+
+  if (!result.ok) {
+    console.log(
+      JSON.stringify({
+        message: "short link rejected",
+        status: result.status,
+      }),
+    );
+    if (wantsJson) return jsonResponse({ error: result.error }, result.status);
+    return htmlResponse(
+      renderUrlShortenerPage({
+        origin: url.origin,
+        error: result.error,
+        values: {
+          url: input.url,
+          customSlug: input.customSlug,
+          expiryMode: input.expiryMode,
+          expiryDate: input.expiryDate,
+        },
+      }),
+      "POST",
+      result.status,
+      NO_STORE_HEADERS,
+    );
+  }
+
+  const shortUrl = `${url.origin}/${result.slug}`;
+  console.log(
+    JSON.stringify({
+      message: "short link created",
+      slug: result.slug,
+      hasPassword: result.hasPassword,
+      hasExpiry: result.expiresAt !== null,
+      status: 201,
+    }),
+  );
+
+  if (wantsJson) {
+    return jsonResponse(
+      {
+        slug: result.slug,
+        shortUrl,
+        expiresAt: result.expiresAt,
+        hasPassword: result.hasPassword,
+      },
+      201,
+    );
+  }
+  return htmlResponse(
+    renderUrlShortenerPage({
+      origin: url.origin,
+      created: result,
+    }),
+    "POST",
+    201,
+    NO_STORE_HEADERS,
+  );
+}
+
+async function handleShortRedirect(request, env, method, slug) {
+  if (!env?.LINKS) {
+    return textResponse("", method, 404);
+  }
+
+  const lookup = await lookupShortLink(env.LINKS, slug);
+  if (lookup.status === "not_found") {
+    console.log(
+      JSON.stringify({
+        message: "not found",
+        method,
+        path: `/${slug}`,
+        status: 404,
+      }),
+    );
+    return textResponse("", method, 404);
+  }
+  if (lookup.status === "expired") {
+    console.log(
+      JSON.stringify({
+        message: "short link expired",
+        method,
+        slug,
+        status: 410,
+      }),
+    );
+    return htmlResponse(
+      renderExpiredLinkPage(slug),
+      method,
+      410,
+      NO_STORE_HEADERS,
+    );
+  }
+
+  if (lookup.requiresPassword) {
+    if (method === "GET" || method === "HEAD") {
+      return htmlResponse(
+        renderPasswordPromptPage(lookup.slug),
+        method,
+        200,
+        NO_STORE_HEADERS,
+      );
+    }
+    if (method === "POST") {
+      let submitted = "";
+      try {
+        const form = await request.formData();
+        submitted = String(form.get("password") || "");
+      } catch {
+        submitted = "";
+      }
+      const valid = await verifyPassword(
+        submitted,
+        lookup.passwordSalt,
+        lookup.passwordHash,
+      );
+      if (!valid) {
+        console.log(
+          JSON.stringify({
+            message: "short link wrong password",
+            slug: lookup.slug,
+            status: 401,
+          }),
+        );
+        return htmlResponse(
+          renderPasswordPromptPage(lookup.slug, {
+            error: "Incorrect password. Please try again.",
+          }),
+          "POST",
+          401,
+          NO_STORE_HEADERS,
+        );
+      }
+    }
+  } else if (method === "POST") {
+    return new Response(null, {
+      status: 405,
+      headers: {
+        ...NO_STORE_HEADERS,
+        Allow: "GET, HEAD",
+      },
+    });
+  }
+
+  console.log(
+    JSON.stringify({
+      message: "short link redirect",
+      method,
+      slug: lookup.slug,
+      status: 302,
+    }),
+  );
+  return new Response(null, {
+    status: 302,
+    headers: {
+      ...NO_STORE_HEADERS,
+      Location: lookup.url,
+    },
+  });
+}
+
+const SINGLE_SEGMENT_SLUG = /^\/([A-Za-z0-9_-]{1,64})$/;
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     const method = request.method.toUpperCase();
 
-    if (method !== "GET" && method !== "HEAD") {
-      console.log(
-        JSON.stringify({
-          message: "method not allowed",
+    if (url.pathname === "/url" || url.pathname === "/url/") {
+      if (method === "GET" || method === "HEAD") {
+        console.log(
+          JSON.stringify({
+            message: "serving page",
+            method,
+            path: url.pathname,
+            status: 200,
+          }),
+        );
+        return htmlResponse(
+          renderUrlShortenerPage({ origin: url.origin }),
           method,
-          path: url.pathname,
-        }),
-      );
+          200,
+          NO_STORE_HEADERS,
+        );
+      }
+      if (method === "POST") {
+        return handleCreateRequest(request, env, url);
+      }
       return new Response(null, {
         status: 405,
         headers: {
-          ...BASE_HEADERS,
-          Allow: "GET, HEAD",
+          ...NO_STORE_HEADERS,
+          Allow: "GET, HEAD, POST",
         },
       });
     }
 
-    const handler = ROUTES[url.pathname];
-    if (handler) {
+    const staticHandler = ROUTES[url.pathname];
+    if (staticHandler) {
+      if (method !== "GET" && method !== "HEAD") {
+        return new Response(null, {
+          status: 405,
+          headers: {
+            ...BASE_HEADERS,
+            Allow: "GET, HEAD",
+          },
+        });
+      }
       console.log(
         JSON.stringify({
           message: "serving page",
@@ -79,7 +329,22 @@ export default {
           status: 200,
         }),
       );
-      return handler(method);
+      return staticHandler(method);
+    }
+
+    const slugMatch = url.pathname.match(SINGLE_SEGMENT_SLUG);
+    if (slugMatch && (method === "GET" || method === "HEAD" || method === "POST")) {
+      return handleShortRedirect(request, env, method, slugMatch[1]);
+    }
+
+    if (method !== "GET" && method !== "HEAD") {
+      return new Response(null, {
+        status: 405,
+        headers: {
+          ...BASE_HEADERS,
+          Allow: "GET, HEAD",
+        },
+      });
     }
 
     console.log(

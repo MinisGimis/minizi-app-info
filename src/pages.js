@@ -372,3 +372,556 @@ export const MINIZI_TERMS_HTML = renderMiniziPage({
     </section>
   `,
 });
+
+const FORM_STYLES = `
+.tool-shell {
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.tool-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label,
+fieldset legend {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.prefix-row {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background-color: var(--bg);
+  overflow: hidden;
+}
+
+.prefix-row:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.prefix {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  border-inline-end: 1px solid var(--border);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.prefix-row input {
+  border: 0;
+  border-radius: 0;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}
+
+.prefix-row input:focus-visible {
+  outline: none;
+}
+
+input[type="url"],
+input[type="text"],
+input[type="password"],
+input[type="date"] {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-height: 48px;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background-color: var(--bg);
+  color: var(--text);
+  width: 100%;
+}
+
+input:user-invalid {
+  border-color: #b91c1c;
+}
+
+:where(input, button):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.radio-option input[type="radio"] {
+  accent-color: var(--accent);
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+}
+
+.date-wrap {
+  margin-top: 0.5rem;
+}
+
+.password-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.password-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-primary,
+.btn-secondary {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  font-weight: 600;
+  min-height: 48px;
+  padding: 0.625rem 1.125rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  border: 0;
+  background-color: var(--accent);
+  color: light-dark(#ffffff, #0a1b17);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.btn-secondary {
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+.notice {
+  margin-top: 1.25rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border);
+  font-size: 0.9375rem;
+}
+
+.notice.error {
+  border-color: light-dark(#dc2626, #f87171);
+  background-color: light-dark(#fef2f2, #2c1618);
+  color: light-dark(#991b1b, #fecaca);
+}
+
+.notice.success {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.result-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.result-link {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.meta-line {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+`;
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function formatExpiry(expiresAt) {
+  if (!expiresAt) return "Never expires";
+  const date = new Date(expiresAt);
+  return `Expires ${date.toISOString().slice(0, 10)} (UTC)`;
+}
+
+function renderToolPage({ title, bodyHtml, script = "" }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>${escapeHtml(title)} | dk3zhang.com</title>
+  <style>${STYLES}${FORM_STYLES}</style>
+</head>
+<body>
+  <div class="tool-shell">
+    <main>
+      ${bodyHtml}
+    </main>
+  </div>
+  ${script ? `<script>${script}</script>` : ""}
+</body>
+</html>`;
+}
+
+export function renderUrlShortenerPage({
+  origin = "https://dk3zhang.com",
+  error = "",
+  created = null,
+  values = {},
+} = {}) {
+  const defaultDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const selectedExpiry = values.expiryMode || "1m";
+  const host = origin.replace(/^https?:\/\//, "");
+  const shortUrl = created ? `${origin}/${created.slug}` : "";
+
+  const statusHtml = error
+    ? `<div id="status" class="notice error" role="alert">${escapeHtml(error)}</div>`
+    : created
+      ? `<div id="status" class="notice success" role="status" aria-live="polite">
+          <div>Short link created:</div>
+          <div class="result-row">
+            <a id="short-link" class="result-link" href="${escapeHtml(shortUrl)}">${escapeHtml(shortUrl)}</a>
+            <button id="copy-btn" type="button" class="btn-secondary">Copy</button>
+          </div>
+          <p class="meta-line">${escapeHtml(formatExpiry(created.expiresAt))}${created.hasPassword ? " · Password protected" : ""}</p>
+        </div>`
+      : `<div id="status" class="notice" role="status" aria-live="polite" hidden></div>`;
+
+  const script = `
+    const form = document.getElementById("shorten-form");
+    const statusBox = document.getElementById("status");
+    const submitBtn = document.getElementById("submit-btn");
+    const dateWrap = document.getElementById("expiry-date-wrap");
+    const dateInput = document.getElementById("expiry-date");
+    const passwordInput = document.getElementById("password");
+    const togglePwdBtn = document.getElementById("toggle-password");
+
+    function updateExpiryVisibility() {
+      const selected = form.querySelector('input[name="expiryMode"]:checked')?.value;
+      const showDate = selected === "date";
+      dateWrap.hidden = !showDate;
+      dateInput.required = showDate;
+    }
+
+    form.querySelectorAll('input[name="expiryMode"]').forEach((radio) => {
+      radio.addEventListener("change", updateExpiryVisibility);
+    });
+    updateExpiryVisibility();
+
+    togglePwdBtn.addEventListener("click", () => {
+      const showing = passwordInput.type === "text";
+      passwordInput.type = showing ? "password" : "text";
+      togglePwdBtn.setAttribute("aria-pressed", String(!showing));
+      togglePwdBtn.textContent = showing ? "Show" : "Hide";
+    });
+
+    function wireCopyButton() {
+      const copyBtn = document.getElementById("copy-btn");
+      const link = document.getElementById("short-link");
+      if (!copyBtn || !link) return;
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(link.href);
+          copyBtn.textContent = "Copied";
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+        } catch {
+          copyBtn.textContent = "Select link";
+        }
+      });
+    }
+    wireCopyButton();
+
+    function showError(message) {
+      statusBox.hidden = false;
+      statusBox.className = "notice error";
+      statusBox.setAttribute("role", "alert");
+      statusBox.textContent = message;
+    }
+
+    function showSuccess(data) {
+      statusBox.hidden = false;
+      statusBox.className = "notice success";
+      statusBox.setAttribute("role", "status");
+      statusBox.textContent = "";
+
+      const label = document.createElement("div");
+      label.textContent = "Short link created:";
+
+      const row = document.createElement("div");
+      row.className = "result-row";
+
+      const anchor = document.createElement("a");
+      anchor.id = "short-link";
+      anchor.className = "result-link";
+      anchor.href = data.shortUrl;
+      anchor.textContent = data.shortUrl;
+
+      const copyBtn = document.createElement("button");
+      copyBtn.id = "copy-btn";
+      copyBtn.type = "button";
+      copyBtn.className = "btn-secondary";
+      copyBtn.textContent = "Copy";
+
+      row.append(anchor, copyBtn);
+
+      const meta = document.createElement("p");
+      meta.className = "meta-line";
+      const expiryLabel = data.expiresAt
+        ? "Expires " + new Date(data.expiresAt).toISOString().slice(0, 10) + " (UTC)"
+        : "Never expires";
+      meta.textContent = expiryLabel + (data.hasPassword ? " · Password protected" : "");
+
+      statusBox.append(label, row, meta);
+      wireCopyButton();
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      submitBtn.disabled = true;
+      const originalLabel = submitBtn.textContent;
+      submitBtn.textContent = "Creating...";
+
+      const fd = new FormData(form);
+      const payload = {
+        url: fd.get("url") || "",
+        customSlug: fd.get("customSlug") || "",
+        expiryMode: fd.get("expiryMode") || "1m",
+        expiryDate: fd.get("expiryDate") || "",
+        password: fd.get("password") || "",
+      };
+
+      try {
+        const res = await fetch("/url", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Could not create short link.");
+          return;
+        }
+        showSuccess(data);
+        form.reset();
+        updateExpiryVisibility();
+        passwordInput.type = "password";
+        togglePwdBtn.setAttribute("aria-pressed", "false");
+        togglePwdBtn.textContent = "Show";
+      } catch {
+        showError("Network error. Please try again.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalLabel;
+      }
+    });
+  `;
+
+  return renderToolPage({
+    title: "URL Shortener",
+    bodyHtml: `
+      <h1>URL Shortener</h1>
+      <p class="meta">Create a short link on ${escapeHtml(host)}.</p>
+
+      <form id="shorten-form" class="tool-form" method="POST" action="/url">
+        <div class="field">
+          <label for="target-url">Destination URL <span aria-hidden="true">*</span></label>
+          <input
+            id="target-url"
+            name="url"
+            type="url"
+            required
+            maxlength="2048"
+            placeholder="https://example.com/very/long/link"
+            value="${escapeHtml(values.url || "")}"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="next"
+          >
+        </div>
+
+        <div class="field">
+          <label for="custom-slug">Custom link (optional)</label>
+          <div class="prefix-row">
+            <span class="prefix">${escapeHtml(host)}/</span>
+            <input
+              id="custom-slug"
+              name="customSlug"
+              type="text"
+              maxlength="64"
+              pattern="[a-zA-Z0-9][a-zA-Z0-9_-]*"
+              placeholder="3c12o3"
+              value="${escapeHtml(values.customSlug || "")}"
+              aria-describedby="slug-hint"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+            >
+          </div>
+          <p id="slug-hint" class="hint">Leave blank for a random 6-character code. Existing links are never overwritten.</p>
+        </div>
+
+        <fieldset>
+          <legend>Expiry</legend>
+          <div class="radio-group">
+            <label class="radio-option">
+              <input type="radio" name="expiryMode" value="1m"${selectedExpiry === "1m" ? " checked" : ""}>
+              1 month
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="expiryMode" value="date"${selectedExpiry === "date" ? " checked" : ""}>
+              Set date
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="expiryMode" value="never"${selectedExpiry === "never" ? " checked" : ""}>
+              Never
+            </label>
+          </div>
+          <div id="expiry-date-wrap" class="date-wrap"${selectedExpiry === "date" ? "" : " hidden"}>
+            <label for="expiry-date" class="visually-hidden">Expiry date</label>
+            <input
+              id="expiry-date"
+              name="expiryDate"
+              type="date"
+              value="${escapeHtml(values.expiryDate || defaultDate)}"
+              min="${escapeHtml(new Date().toISOString().slice(0, 10))}"
+            >
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="password">Password (optional)</label>
+          <div class="password-row">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              maxlength="200"
+              autocomplete="new-password"
+              aria-describedby="password-hint"
+              enterkeyhint="done"
+            >
+            <button id="toggle-password" type="button" class="btn-secondary" aria-pressed="false">Show</button>
+          </div>
+          <p id="password-hint" class="hint">If set, visitors must enter this password before redirecting.</p>
+        </div>
+
+        <button id="submit-btn" type="submit" class="btn-primary">Shorten URL</button>
+      </form>
+
+      ${statusHtml}
+    `,
+    script,
+  });
+}
+
+export function renderPasswordPromptPage(slug, { error = "" } = {}) {
+  const errorHtml = error
+    ? `<div class="notice error" role="alert">${escapeHtml(error)}</div>`
+    : "";
+
+  return renderToolPage({
+    title: "Password Required",
+    bodyHtml: `
+      <h1>Password Required</h1>
+      <p class="meta">Enter the password to open <code>/${escapeHtml(slug)}</code>.</p>
+
+      <form class="tool-form" method="POST" action="/${escapeHtml(slug)}">
+        <div class="field">
+          <label for="link-password">Password <span aria-hidden="true">*</span></label>
+          <input
+            id="link-password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            autofocus
+            enterkeyhint="go"
+          >
+        </div>
+        <button type="submit" class="btn-primary">Continue</button>
+      </form>
+
+      ${errorHtml}
+    `,
+  });
+}
+
+export function renderExpiredLinkPage(slug) {
+  return renderToolPage({
+    title: "Link Expired",
+    bodyHtml: `
+      <h1>Link Expired</h1>
+      <p class="meta"><code>/${escapeHtml(slug)}</code> is no longer active.</p>
+    `,
+  });
+}
