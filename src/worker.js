@@ -8,6 +8,7 @@ import {
   renderPasswordPromptPage,
   renderUrlShortenerPage,
 } from "./pages.js";
+import { PAINT_HTML } from "./paint.js";
 import {
   createShortLink,
   lookupShortLink,
@@ -68,6 +69,8 @@ const ROUTES = {
   "/minizi/terms": (method) => htmlResponse(MINIZI_TERMS_HTML, method),
   "/minizi/terms/": (method) => htmlResponse(MINIZI_TERMS_HTML, method),
   "/minizi/terms.html": (method) => htmlResponse(MINIZI_TERMS_HTML, method),
+  "/paint": (method) => htmlResponse(PAINT_HTML, method),
+  "/paint/": (method) => htmlResponse(PAINT_HTML, method),
 };
 
 async function readCreatePayload(request) {
