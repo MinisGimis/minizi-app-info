@@ -1,5 +1,4 @@
 import {
-  BLANK_ROOT_HTML,
   MINIZI_PRIVACY_HTML,
   MINIZI_SUPPORT_HTML,
   MINIZI_TERMS_HTML,
@@ -8,6 +7,8 @@ import {
   renderPasswordPromptPage,
   renderUrlShortenerPage,
 } from "./pages.js";
+import { HOME_HTML } from "./home.js";
+import { HOME_BG_BASE64 } from "./home_bg.js";
 import { PAINT_HTML } from "./paint.js";
 import { CONVERT_HTML } from "./convert.js";
 import { JSON_HTML } from "./json.js";
@@ -59,8 +60,41 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
+let cachedHomeBgBytes = null;
+
+function getHomeBgBytes() {
+  if (!cachedHomeBgBytes) {
+    const binary = atob(HOME_BG_BASE64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    cachedHomeBgBytes = bytes;
+  }
+  return cachedHomeBgBytes;
+}
+
+function redirectHomeResponse() {
+  return new Response(null, {
+    status: 302,
+    headers: {
+      ...NO_STORE_HEADERS,
+      Location: "/",
+    },
+  });
+}
+
 const ROUTES = {
-  "/": (method) => htmlResponse(BLANK_ROOT_HTML, method),
+  "/": (method) => htmlResponse(HOME_HTML, method),
+  "/assets/lake-bg.jpg": (method) =>
+    new Response(method === "HEAD" ? null : getHomeBgBytes(), {
+      status: 200,
+      headers: {
+        ...BASE_HEADERS,
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=86400, immutable",
+      },
+    }),
   "/robots.txt": (method) => textResponse(ROBOTS_TXT, method),
   "/minizi": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method),
   "/minizi/": (method) => htmlResponse(MINIZI_SUPPORT_HTML, method),
@@ -184,20 +218,20 @@ async function handleCreateRequest(request, env, url) {
 
 async function handleShortRedirect(request, env, method, slug) {
   if (!env?.LINKS) {
-    return textResponse("", method, 404);
+    return redirectHomeResponse();
   }
 
   const lookup = await lookupShortLink(env.LINKS, slug);
   if (lookup.status === "not_found") {
     console.log(
       JSON.stringify({
-        message: "not found",
+        message: "unrecognized slug redirect",
         method,
         path: `/${slug}`,
-        status: 404,
+        status: 302,
       }),
     );
-    return textResponse("", method, 404);
+    return redirectHomeResponse();
   }
   if (lookup.status === "expired") {
     console.log(
@@ -358,12 +392,12 @@ export default {
 
     console.log(
       JSON.stringify({
-        message: "not found",
+        message: "unrecognized path redirect",
         method,
         path: url.pathname,
-        status: 404,
+        status: 302,
       }),
     );
-    return textResponse("", method, 404);
+    return redirectHomeResponse();
   },
 };
