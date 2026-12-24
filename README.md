@@ -1,2 +1,14 @@
 # minizi-app-info
-Public support and privacy information for MiniZi.
+
+Public support, privacy policy, and terms & conditions for MiniZi, deployed to Cloudflare Workers on `dk3zhang.com/minizi/`.
+
+## Routes
+
+- `https://dk3zhang.com/` — blank root page (no links to `/minizi`)
+- `https://dk3zhang.com/minizi/` — MiniZi Support
+- `https://dk3zhang.com/minizi/privacy` — MiniZi Privacy Policy
+- `https://dk3zhang.com/minizi/terms` — MiniZi Terms & Conditions
+
+## Deploying
+
+Worker source lives in `src/worker.js` and `src/pages.js`, configured in `wrangler.jsonc`.
