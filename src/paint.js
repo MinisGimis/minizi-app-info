@@ -502,7 +502,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="group" role="toolbar" aria-label="Tools">
-      <div class="select-combo">
+      <div class="select-combo" id="select-combo">
         <button type="button" id="select-tool-btn" aria-pressed="false" title="Select &amp; Move (S / F)">Select</button>
         <button type="button" id="select-menu-btn" class="combo-arrow" aria-haspopup="menu" aria-expanded="false" aria-controls="select-menu" aria-label="Choose selection shape">▾</button>
         <div id="select-menu" class="select-menu" role="menu" aria-label="Selection shape" hidden>
@@ -516,9 +516,21 @@ export const PAINT_HTML = `<!DOCTYPE html>
       </div>
       <button type="button" data-tool="brush" aria-pressed="true" title="Brush (B)">Brush</button>
       <button type="button" data-tool="eraser" aria-pressed="false" title="Eraser (E)">Eraser</button>
-      <button type="button" data-tool="line" aria-pressed="false" title="Line (L)">Line</button>
-      <button type="button" data-tool="rect" aria-pressed="false" title="Rectangle (R)">Rect</button>
-      <button type="button" data-tool="ellipse" aria-pressed="false" title="Ellipse (O)">Ellipse</button>
+      <div class="select-combo" id="shape-combo">
+        <button type="button" id="shape-tool-btn" aria-pressed="false" title="Line (L)">Line</button>
+        <button type="button" id="shape-menu-btn" class="combo-arrow" aria-haspopup="menu" aria-expanded="false" aria-controls="shape-menu" aria-label="Choose shape">▾</button>
+        <div id="shape-menu" class="select-menu" role="menu" aria-label="Shapes" hidden>
+          <button type="button" role="menuitemradio" data-shape-mode="line" aria-checked="true">
+            <span>Line</span><span class="menu-key">L</span>
+          </button>
+          <button type="button" role="menuitemradio" data-shape-mode="rect" aria-checked="false">
+            <span>Rectangle</span><span class="menu-key">R</span>
+          </button>
+          <button type="button" role="menuitemradio" data-shape-mode="ellipse" aria-checked="false">
+            <span>Ellipse</span><span class="menu-key">O</span>
+          </button>
+        </div>
+      </div>
       <button type="button" data-tool="fill" aria-pressed="false" title="Fill Bucket (G)">Fill</button>
       <button type="button" data-tool="text" aria-pressed="false" title="Text (T)">Text</button>
       <button type="button" data-tool="eyedropper" aria-pressed="false" title="Color Picker (I)">Pick</button>
@@ -629,9 +641,14 @@ export const PAINT_HTML = `<!DOCTYPE html>
     const selectMenuBtn = document.getElementById("select-menu-btn");
     const selectMenu = document.getElementById("select-menu");
     const selectModeButtons = Array.from(document.querySelectorAll("[data-select-mode]"));
+    const shapeToolBtn = document.getElementById("shape-tool-btn");
+    const shapeMenuBtn = document.getElementById("shape-menu-btn");
+    const shapeMenu = document.getElementById("shape-menu");
+    const shapeModeButtons = Array.from(document.querySelectorAll("[data-shape-mode]"));
 
     let activeTool = "brush";
     let selectMode = "select";
+    let shapeMode = "line";
     let activeColor = "#18181b";
     let brushSize = 4;
     let isDrawing = false;
@@ -906,6 +923,11 @@ export const PAINT_HTML = `<!DOCTYPE html>
       selectMenuBtn.setAttribute("aria-expanded", "false");
     }
 
+    function closeShapeMenu() {
+      shapeMenu.hidden = true;
+      shapeMenuBtn.setAttribute("aria-expanded", "false");
+    }
+
     function updateSelectControls() {
       const isSelectActive = activeTool === "select" || activeTool === "lasso";
       selectToolBtn.setAttribute("aria-pressed", String(isSelectActive));
@@ -917,10 +939,25 @@ export const PAINT_HTML = `<!DOCTYPE html>
       }
     }
 
+    function updateShapeControls() {
+      const isShapeActive = activeTool === "line" || activeTool === "rect" || activeTool === "ellipse";
+      const labels = { line: "Line", rect: "Rect", ellipse: "Ellipse" };
+      const titles = { line: "Line (L)", rect: "Rectangle (R)", ellipse: "Ellipse (O)" };
+      shapeToolBtn.setAttribute("aria-pressed", String(isShapeActive));
+      shapeMenuBtn.setAttribute("aria-pressed", String(isShapeActive));
+      shapeToolBtn.textContent = labels[shapeMode];
+      shapeToolBtn.title = titles[shapeMode];
+      for (const btn of shapeModeButtons) {
+        btn.setAttribute("aria-checked", String(btn.dataset.shapeMode === shapeMode));
+      }
+    }
+
     function setTool(tool) {
       commitActiveText();
       if (tool === "select" || tool === "lasso") {
         selectMode = tool;
+      } else if (tool === "line" || tool === "rect" || tool === "ellipse") {
+        shapeMode = tool;
       }
       if (activeSelection && tool !== activeTool) {
         commitSelection({ silent: true });
@@ -930,6 +967,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
         btn.setAttribute("aria-pressed", String(btn.dataset.tool === tool));
       }
       updateSelectControls();
+      updateShapeControls();
       canvas.classList.toggle("tool-eyedropper", tool === "eyedropper");
       canvas.classList.toggle("tool-text", tool === "text");
     }
@@ -1583,6 +1621,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     });
     selectMenuBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closeShapeMenu();
       const willOpen = selectMenu.hidden;
       selectMenu.hidden = !willOpen;
       selectMenuBtn.setAttribute("aria-expanded", String(willOpen));
@@ -1593,9 +1632,29 @@ export const PAINT_HTML = `<!DOCTYPE html>
         setTool(btn.dataset.selectMode);
       });
     });
+    shapeToolBtn.addEventListener("click", () => {
+      closeShapeMenu();
+      setTool(shapeMode);
+    });
+    shapeMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeSelectMenu();
+      const willOpen = shapeMenu.hidden;
+      shapeMenu.hidden = !willOpen;
+      shapeMenuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    shapeModeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        closeShapeMenu();
+        setTool(btn.dataset.shapeMode);
+      });
+    });
     document.addEventListener("click", (e) => {
-      if (!selectMenu.hidden && !e.target.closest(".select-combo")) {
+      if (!selectMenu.hidden && !e.target.closest("#select-combo")) {
         closeSelectMenu();
+      }
+      if (!shapeMenu.hidden && !e.target.closest("#shape-combo")) {
+        closeShapeMenu();
       }
     });
     commitSelBtn.addEventListener("click", () => commitSelection());
@@ -1634,8 +1693,9 @@ export const PAINT_HTML = `<!DOCTYPE html>
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
 
-      if (e.key === "Escape" && !selectMenu.hidden) {
+      if (e.key === "Escape" && (!selectMenu.hidden || !shapeMenu.hidden)) {
         closeSelectMenu();
+        closeShapeMenu();
         return;
       }
 
