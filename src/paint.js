@@ -307,7 +307,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
       flex-shrink: 0;
     }
 
-    canvas {
+    canvas#canvas {
       display: block;
       background: #ffffff;
       touch-action: none;
@@ -315,13 +315,55 @@ export const PAINT_HTML = `<!DOCTYPE html>
       max-width: none;
     }
 
-    canvas.tool-eyedropper {
+    canvas#canvas.tool-eyedropper {
       cursor: cell;
     }
 
-    canvas.tool-text {
+    canvas#canvas.tool-text {
       cursor: text;
     }
+
+    .marquee-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .selection-overlay {
+      position: absolute;
+      border: 2px dashed var(--accent);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+      cursor: move;
+      touch-action: none;
+      z-index: 6;
+      user-select: none;
+    }
+
+    .selection-overlay canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .handle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      border-radius: 2px;
+      touch-action: none;
+      z-index: 7;
+    }
+
+    .handle.nw { left: -6px; top: -6px; cursor: nwse-resize; }
+    .handle.ne { right: -6px; top: -6px; cursor: nesw-resize; }
+    .handle.sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+    .handle.se { right: -6px; bottom: -6px; cursor: nwse-resize; }
 
     .text-overlay {
       position: absolute;
@@ -334,7 +376,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       line-height: 1.2;
       outline: none;
-      z-index: 5;
+      z-index: 8;
     }
 
     footer.statusbar {
@@ -366,6 +408,10 @@ export const PAINT_HTML = `<!DOCTYPE html>
       color: #dc2626;
     }
 
+    [hidden] {
+      display: none !important;
+    }
+
     @media (pointer: coarse) {
       button {
         min-height: 44px;
@@ -379,6 +425,14 @@ export const PAINT_HTML = `<!DOCTYPE html>
       .dim-inputs input[type="number"] {
         min-height: 44px;
       }
+      .handle {
+        width: 18px;
+        height: 18px;
+      }
+      .handle.nw { left: -9px; top: -9px; }
+      .handle.ne { right: -9px; top: -9px; }
+      .handle.sw { left: -9px; bottom: -9px; }
+      .handle.se { right: -9px; bottom: -9px; }
     }
   </style>
 </head>
@@ -389,6 +443,8 @@ export const PAINT_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="group" role="toolbar" aria-label="Tools">
+      <button type="button" data-tool="select" aria-pressed="false" title="Square Select &amp; Move (S)">Select</button>
+      <button type="button" data-tool="lasso" aria-pressed="false" title="Free Select &amp; Move (F)">Free</button>
       <button type="button" data-tool="brush" aria-pressed="true" title="Brush (B)">Brush</button>
       <button type="button" data-tool="eraser" aria-pressed="false" title="Eraser (E)">Eraser</button>
       <button type="button" data-tool="line" aria-pressed="false" title="Line (L)">Line</button>
@@ -397,6 +453,11 @@ export const PAINT_HTML = `<!DOCTYPE html>
       <button type="button" data-tool="fill" aria-pressed="false" title="Fill Bucket (G)">Fill</button>
       <button type="button" data-tool="text" aria-pressed="false" title="Text (T)">Text</button>
       <button type="button" data-tool="eyedropper" aria-pressed="false" title="Color Picker (I)">Pick</button>
+    </div>
+
+    <div class="group" id="selection-actions" hidden>
+      <button type="button" id="commit-sel-btn" class="primary" title="Flatten selection onto canvas (Enter)">Apply</button>
+      <button type="button" id="cancel-sel-btn" title="Cancel selection (Esc)">Cancel</button>
     </div>
 
     <div class="group color-controls">
@@ -444,6 +505,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
   <main class="stage" id="stage" aria-label="Canvas workspace">
     <div class="canvas-frame" id="canvas-frame">
       <canvas id="canvas" width="1000" height="640" aria-label="Drawing canvas"></canvas>
+      <svg id="marquee-svg" class="marquee-svg" aria-hidden="true"></svg>
     </div>
   </main>
 
@@ -451,7 +513,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     <div class="status-items">
       <span id="status-dims">1000 × 640</span>
       <span id="status-coords">—</span>
-      <span>Tip: Ctrl/Cmd+V to paste an image, drag &amp; drop files, Shift for square/circle</span>
+      <span id="status-hint">Tip: Paste (Ctrl/Cmd+V) or drop images to place &amp; drag · Enter applies · Esc cancels</span>
     </div>
     <span id="toast" class="toast" role="status" aria-live="polite"></span>
   </footer>
@@ -470,11 +532,15 @@ export const PAINT_HTML = `<!DOCTYPE html>
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const stage = document.getElementById("stage");
     const frame = document.getElementById("canvas-frame");
+    const marqueeSvg = document.getElementById("marquee-svg");
     const colorPicker = document.getElementById("color-picker");
     const swatchesEl = document.getElementById("swatches");
     const sizeSlider = document.getElementById("size-slider");
     const sizeValue = document.getElementById("size-value");
     const fillShapeEl = document.getElementById("fill-shape");
+    const selectionActions = document.getElementById("selection-actions");
+    const commitSelBtn = document.getElementById("commit-sel-btn");
+    const cancelSelBtn = document.getElementById("cancel-sel-btn");
     const undoBtn = document.getElementById("undo-btn");
     const redoBtn = document.getElementById("redo-btn");
     const clearBtn = document.getElementById("clear-btn");
@@ -498,9 +564,14 @@ export const PAINT_HTML = `<!DOCTYPE html>
     let startX = 0;
     let startY = 0;
     let snapshotBeforeShape = null;
+    let lassoPoints = [];
     let hasEdited = false;
     let activeTextInput = null;
     let toastTimer = null;
+
+    // Active floating selection: { x, y, w, h, canvas, el, baseBefore, hadEdited }
+    let activeSelection = null;
+    let dragState = null;
 
     const history = [];
     let historyIndex = -1;
@@ -514,6 +585,15 @@ export const PAINT_HTML = `<!DOCTYPE html>
       }, 2800);
     }
 
+    function setCanvasDimensions(w, h) {
+      canvas.width = w;
+      canvas.height = h;
+      widthInput.value = w;
+      heightInput.value = h;
+      statusDims.textContent = w + " × " + h;
+      marqueeSvg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    }
+
     function fillWhite(w = canvas.width, h = canvas.height) {
       ctx.save();
       ctx.fillStyle = "#ffffff";
@@ -522,7 +602,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     }
 
     function updateHistoryButtons() {
-      undoBtn.disabled = historyIndex <= 0;
+      undoBtn.disabled = historyIndex <= 0 && !activeSelection;
       redoBtn.disabled = historyIndex >= history.length - 1;
     }
 
@@ -542,18 +622,198 @@ export const PAINT_HTML = `<!DOCTYPE html>
 
     function restoreHistoryEntry(entry) {
       if (canvas.width !== entry.width || canvas.height !== entry.height) {
-        canvas.width = entry.width;
-        canvas.height = entry.height;
-        widthInput.value = entry.width;
-        heightInput.value = entry.height;
-        statusDims.textContent = entry.width + " × " + entry.height;
+        setCanvasDimensions(entry.width, entry.height);
       }
       ctx.putImageData(entry.data, 0, 0);
       updateHistoryButtons();
     }
 
+    function clearMarquee() {
+      marqueeSvg.innerHTML = "";
+    }
+
+    function updateSelectionOverlayStyle() {
+      if (!activeSelection) return;
+      const el = activeSelection.el;
+      el.style.left = (activeSelection.x / canvas.width) * 100 + "%";
+      el.style.top = (activeSelection.y / canvas.height) * 100 + "%";
+      el.style.width = (activeSelection.w / canvas.width) * 100 + "%";
+      el.style.height = (activeSelection.h / canvas.height) * 100 + "%";
+    }
+
+    function destroySelectionOverlay() {
+      if (!activeSelection) return;
+      activeSelection.el.remove();
+      activeSelection = null;
+      dragState = null;
+      selectionActions.hidden = true;
+      updateHistoryButtons();
+    }
+
+    function commitSelection({ silent = false } = {}) {
+      if (!activeSelection) return false;
+      const sel = activeSelection;
+      ctx.drawImage(sel.canvas, sel.x, sel.y, sel.w, sel.h);
+      destroySelectionOverlay();
+      hasEdited = true;
+      pushHistory();
+      if (!silent) showToast("Selection applied");
+      return true;
+    }
+
+    function cancelSelection({ silent = false } = {}) {
+      if (!activeSelection) return false;
+      const sel = activeSelection;
+      if (sel.baseBefore) {
+        restoreHistoryEntry(sel.baseBefore);
+      }
+      hasEdited = sel.hadEdited;
+      destroySelectionOverlay();
+      if (!silent) showToast("Selection canceled");
+      return true;
+    }
+
+    function deleteSelection() {
+      if (!activeSelection) return false;
+      const wasPaste = activeSelection.isPaste;
+      destroySelectionOverlay();
+      if (!wasPaste) {
+        hasEdited = true;
+        pushHistory();
+      }
+      showToast("Selection deleted");
+      return true;
+    }
+
+    function createFloatingSelection({ x, y, w, h, contentCanvas, baseBefore, hadEdited, isPaste = false }) {
+      const el = document.createElement("div");
+      el.className = "selection-overlay";
+      el.setAttribute("aria-label", "Active selection — drag to move, corners to resize");
+
+      contentCanvas.style.width = "100%";
+      contentCanvas.style.height = "100%";
+      el.appendChild(contentCanvas);
+
+      for (const dir of ["nw", "ne", "sw", "se"]) {
+        const handle = document.createElement("div");
+        handle.className = "handle " + dir;
+        handle.dataset.dir = dir;
+        handle.addEventListener("pointerdown", (e) => startSelectionResize(e, dir));
+        el.appendChild(handle);
+      }
+
+      el.addEventListener("pointerdown", startSelectionMove);
+      frame.appendChild(el);
+
+      activeSelection = {
+        x,
+        y,
+        w,
+        h,
+        canvas: contentCanvas,
+        el,
+        baseBefore,
+        hadEdited,
+        isPaste,
+      };
+      selectionActions.hidden = false;
+      updateSelectionOverlayStyle();
+      updateHistoryButtons();
+    }
+
+    function startSelectionMove(e) {
+      if (!activeSelection) return;
+      if (e.target.classList.contains("handle")) return;
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const coords = getCanvasCoords(e);
+      dragState = {
+        mode: "move",
+        startX: coords.x,
+        startY: coords.y,
+        origX: activeSelection.x,
+        origY: activeSelection.y,
+      };
+      activeSelection.el.setPointerCapture(e.pointerId);
+    }
+
+    function startSelectionResize(e, dir) {
+      if (!activeSelection) return;
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const coords = getCanvasCoords(e);
+      dragState = {
+        mode: "resize",
+        dir,
+        startX: coords.x,
+        startY: coords.y,
+        origX: activeSelection.x,
+        origY: activeSelection.y,
+        origW: activeSelection.w,
+        origH: activeSelection.h,
+      };
+      e.target.setPointerCapture(e.pointerId);
+    }
+
+    document.addEventListener("pointermove", (e) => {
+      if (!dragState || !activeSelection) return;
+      const coords = getCanvasCoords(e);
+      const dx = coords.x - dragState.startX;
+      const dy = coords.y - dragState.startY;
+
+      if (dragState.mode === "move") {
+        activeSelection.x = Math.round(dragState.origX + dx);
+        activeSelection.y = Math.round(dragState.origY + dy);
+        updateSelectionOverlayStyle();
+        return;
+      }
+
+      const minSize = 10;
+      const aspect = dragState.origW / dragState.origH;
+      let { origX: x, origY: y, origW: w, origH: h, dir } = dragState;
+
+      let newW = dir.includes("e") ? w + dx : w - dx;
+      let newH = dir.includes("s") ? h + dy : h - dy;
+
+      if (e.shiftKey && aspect > 0) {
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          newH = newW / aspect;
+        } else {
+          newW = newH * aspect;
+        }
+      }
+
+      newW = Math.max(minSize, Math.round(newW));
+      newH = Math.max(minSize, Math.round(newH));
+
+      const newX = dir.includes("w") ? Math.round(x + (w - newW)) : x;
+      const newY = dir.includes("n") ? Math.round(y + (h - newH)) : y;
+
+      activeSelection.x = newX;
+      activeSelection.y = newY;
+      activeSelection.w = newW;
+      activeSelection.h = newH;
+      updateSelectionOverlayStyle();
+    });
+
+    document.addEventListener("pointerup", () => {
+      dragState = null;
+    });
+
+    document.addEventListener("pointercancel", () => {
+      dragState = null;
+    });
+
     function undo() {
       commitActiveText();
+      if (activeSelection) {
+        cancelSelection();
+        return;
+      }
       if (historyIndex <= 0) return;
       historyIndex--;
       restoreHistoryEntry(history[historyIndex]);
@@ -561,6 +821,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
 
     function redo() {
       commitActiveText();
+      commitSelection({ silent: true });
       if (historyIndex >= history.length - 1) return;
       historyIndex++;
       restoreHistoryEntry(history[historyIndex]);
@@ -568,6 +829,9 @@ export const PAINT_HTML = `<!DOCTYPE html>
 
     function setTool(tool) {
       commitActiveText();
+      if (activeSelection && tool !== activeTool) {
+        commitSelection({ silent: true });
+      }
       activeTool = tool;
       for (const btn of toolButtons) {
         btn.setAttribute("aria-pressed", String(btn.dataset.tool === tool));
@@ -727,6 +991,124 @@ export const PAINT_HTML = `<!DOCTYPE html>
       ctx.restore();
     }
 
+    function drawRectMarquee(x0, y0, x1, y1) {
+      const rx = Math.min(x0, x1);
+      const ry = Math.min(y0, y1);
+      const rw = Math.abs(x1 - x0);
+      const rh = Math.abs(y1 - y0);
+      marqueeSvg.innerHTML =
+        '<rect x="' + rx + '" y="' + ry + '" width="' + rw + '" height="' + rh +
+        '" fill="rgba(0,120,100,0.08)" stroke="#007864" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" />';
+    }
+
+    function drawLassoMarquee(points) {
+      if (points.length < 2) return;
+      const pts = points.map((p) => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
+      marqueeSvg.innerHTML =
+        '<polygon points="' + pts +
+        '" fill="rgba(0,120,100,0.08)" stroke="#007864" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" />';
+    }
+
+    function liftRectSelection(x0, y0, x1, y1) {
+      const rx = Math.max(0, Math.floor(Math.min(x0, x1)));
+      const ry = Math.max(0, Math.floor(Math.min(y0, y1)));
+      const rx2 = Math.min(canvas.width, Math.ceil(Math.max(x0, x1)));
+      const ry2 = Math.min(canvas.height, Math.ceil(Math.max(y0, y1)));
+      const rw = rx2 - rx;
+      const rh = ry2 - ry;
+      if (rw < 4 || rh < 4) return;
+
+      const baseBefore = {
+        width: canvas.width,
+        height: canvas.height,
+        data: ctx.getImageData(0, 0, canvas.width, canvas.height),
+      };
+      const hadEdited = hasEdited;
+
+      const clip = document.createElement("canvas");
+      clip.width = rw;
+      clip.height = rh;
+      clip.getContext("2d").drawImage(canvas, rx, ry, rw, rh, 0, 0, rw, rh);
+
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.restore();
+
+      createFloatingSelection({
+        x: rx,
+        y: ry,
+        w: rw,
+        h: rh,
+        contentCanvas: clip,
+        baseBefore,
+        hadEdited,
+      });
+      showToast("Drag to move · Enter to apply · Del to delete");
+    }
+
+    function liftLassoSelection(points) {
+      if (points.length < 3) return;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of points) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const rx = Math.max(0, Math.floor(minX));
+      const ry = Math.max(0, Math.floor(minY));
+      const rx2 = Math.min(canvas.width, Math.ceil(maxX));
+      const ry2 = Math.min(canvas.height, Math.ceil(maxY));
+      const rw = rx2 - rx;
+      const rh = ry2 - ry;
+      if (rw < 4 || rh < 4) return;
+
+      const baseBefore = {
+        width: canvas.width,
+        height: canvas.height,
+        data: ctx.getImageData(0, 0, canvas.width, canvas.height),
+      };
+      const hadEdited = hasEdited;
+
+      const clip = document.createElement("canvas");
+      clip.width = rw;
+      clip.height = rh;
+      const cctx = clip.getContext("2d");
+      cctx.save();
+      cctx.beginPath();
+      cctx.moveTo(points[0].x - rx, points[0].y - ry);
+      for (let i = 1; i < points.length; i++) {
+        cctx.lineTo(points[i].x - rx, points[i].y - ry);
+      }
+      cctx.closePath();
+      cctx.clip();
+      cctx.drawImage(canvas, rx, ry, rw, rh, 0, 0, rw, rh);
+      cctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+
+      createFloatingSelection({
+        x: rx,
+        y: ry,
+        w: rw,
+        h: rh,
+        contentCanvas: clip,
+        baseBefore,
+        hadEdited,
+      });
+      showToast("Drag to move · Enter to apply · Del to delete");
+    }
+
     function commitActiveText() {
       if (!activeTextInput) return;
       const input = activeTextInput;
@@ -758,8 +1140,8 @@ export const PAINT_HTML = `<!DOCTYPE html>
       input.placeholder = "Type text…";
       input.dataset.cx = String(cx);
       input.dataset.cy = String(cy);
-      input.style.left = cx + "px";
-      input.style.top = cy + "px";
+      input.style.left = (cx / canvas.width) * 100 + "%";
+      input.style.top = (cy / canvas.height) * 100 + "%";
       input.style.fontSize = fontSize + "px";
       input.style.color = activeColor;
 
@@ -784,6 +1166,17 @@ export const PAINT_HTML = `<!DOCTYPE html>
 
     canvas.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
+
+      // Clicking outside a floating selection commits it immediately.
+      if (activeSelection) {
+        commitSelection({ silent: true });
+        if (activeTool === "select" || activeTool === "lasso") {
+          // Allow starting a new selection right away.
+        } else {
+          return;
+        }
+      }
+
       const { x, y } = getCanvasCoords(e);
 
       if (activeTool === "eyedropper") {
@@ -810,7 +1203,12 @@ export const PAINT_HTML = `<!DOCTYPE html>
       startY = y;
       canvas.setPointerCapture(e.pointerId);
 
-      if (activeTool === "brush" || activeTool === "eraser") {
+      if (activeTool === "select") {
+        drawRectMarquee(x, y, x, y);
+      } else if (activeTool === "lasso") {
+        lassoPoints = [{ x, y }];
+        drawLassoMarquee(lassoPoints);
+      } else if (activeTool === "brush" || activeTool === "eraser") {
         ctx.save();
         ctx.strokeStyle = activeTool === "eraser" ? "#ffffff" : activeColor;
         ctx.fillStyle = activeTool === "eraser" ? "#ffffff" : activeColor;
@@ -833,7 +1231,15 @@ export const PAINT_HTML = `<!DOCTYPE html>
       statusCoords.textContent = Math.round(x) + ", " + Math.round(y);
       if (!isDrawing) return;
 
-      if (activeTool === "brush" || activeTool === "eraser") {
+      if (activeTool === "select") {
+        drawRectMarquee(startX, startY, x, y);
+      } else if (activeTool === "lasso") {
+        const last = lassoPoints[lassoPoints.length - 1];
+        if (!last || Math.hypot(x - last.x, y - last.y) >= 3) {
+          lassoPoints.push({ x, y });
+          drawLassoMarquee(lassoPoints);
+        }
+      } else if (activeTool === "brush" || activeTool === "eraser") {
         ctx.save();
         ctx.strokeStyle = activeTool === "eraser" ? "#ffffff" : activeColor;
         ctx.lineWidth = brushSize;
@@ -855,6 +1261,22 @@ export const PAINT_HTML = `<!DOCTYPE html>
     function finishStroke(e) {
       if (!isDrawing) return;
       isDrawing = false;
+
+      if (activeTool === "select") {
+        const { x, y } = getCanvasCoords(e);
+        clearMarquee();
+        liftRectSelection(startX, startY, x, y);
+        return;
+      }
+
+      if (activeTool === "lasso") {
+        clearMarquee();
+        const pts = lassoPoints;
+        lassoPoints = [];
+        liftLassoSelection(pts);
+        return;
+      }
+
       if (snapshotBeforeShape) {
         const { x, y } = getCanvasCoords(e);
         ctx.putImageData(snapshotBeforeShape, 0, 0);
@@ -875,16 +1297,15 @@ export const PAINT_HTML = `<!DOCTYPE html>
       const w = Math.max(100, Math.min(3000, Math.round(newW)));
       const h = Math.max(100, Math.min(3000, Math.round(newH)));
       const saved = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      canvas.width = w;
-      canvas.height = h;
+      setCanvasDimensions(w, h);
       fillWhite(w, h);
       ctx.putImageData(saved, 0, 0);
-      widthInput.value = w;
-      heightInput.value = h;
-      statusDims.textContent = w + " × " + h;
     }
 
     async function placeImageBlob(blob) {
+      commitActiveText();
+      commitSelection({ silent: true });
+
       let bitmap;
       try {
         bitmap = await createImageBitmap(blob);
@@ -893,33 +1314,55 @@ export const PAINT_HTML = `<!DOCTYPE html>
         return;
       }
 
+      const baseBefore = {
+        width: canvas.width,
+        height: canvas.height,
+        data: ctx.getImageData(0, 0, canvas.width, canvas.height),
+      };
+      const hadEdited = hasEdited;
       const imgW = bitmap.width;
       const imgH = bitmap.height;
+
+      const off = document.createElement("canvas");
+      off.width = imgW;
+      off.height = imgH;
+      off.getContext("2d").drawImage(bitmap, 0, 0);
+      bitmap.close?.();
+
+      let x = 0;
+      let y = 0;
+      let w = imgW;
+      let h = imgH;
 
       if (!hasEdited) {
         const scale = Math.min(1, MAX_AUTO_CANVAS / Math.max(imgW, imgH));
         const targetW = Math.max(100, Math.round(imgW * scale));
         const targetH = Math.max(100, Math.round(imgH * scale));
-        canvas.width = targetW;
-        canvas.height = targetH;
+        setCanvasDimensions(targetW, targetH);
         fillWhite(targetW, targetH);
-        ctx.drawImage(bitmap, 0, 0, targetW, targetH);
-        widthInput.value = targetW;
-        heightInput.value = targetH;
-        statusDims.textContent = targetW + " × " + targetH;
+        w = Math.round(imgW * scale);
+        h = Math.round(imgH * scale);
+        x = Math.round((targetW - w) / 2);
+        y = Math.round((targetH - h) / 2);
       } else {
         const scale = Math.min(1, canvas.width / imgW, canvas.height / imgH);
-        const drawW = Math.round(imgW * scale);
-        const drawH = Math.round(imgH * scale);
-        const dx = Math.round((canvas.width - drawW) / 2);
-        const dy = Math.round((canvas.height - drawH) / 2);
-        ctx.drawImage(bitmap, dx, dy, drawW, drawH);
+        w = Math.round(imgW * scale);
+        h = Math.round(imgH * scale);
+        x = Math.round((canvas.width - w) / 2);
+        y = Math.round((canvas.height - h) / 2);
       }
 
-      bitmap.close?.();
-      hasEdited = true;
-      pushHistory();
-      showToast("Image pasted onto canvas");
+      createFloatingSelection({
+        x,
+        y,
+        w,
+        h,
+        contentCanvas: off,
+        baseBefore,
+        hadEdited,
+        isPaste: true,
+      });
+      showToast("Drag to position · Corners to resize · Enter to apply");
     }
 
     // Paste via Ctrl/Cmd+V
@@ -990,6 +1433,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     // Save PNG
     function savePng() {
       commitActiveText();
+      commitSelection({ silent: true });
       canvas.toBlob((blob) => {
         if (!blob) {
           showToast("Could not export PNG", true);
@@ -1016,6 +1460,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     // Copy PNG to clipboard
     copyBtn.addEventListener("click", async () => {
       commitActiveText();
+      commitSelection({ silent: true });
       if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
         showToast("Copy PNG not supported in this browser", true);
         return;
@@ -1038,6 +1483,8 @@ export const PAINT_HTML = `<!DOCTYPE html>
     toolButtons.forEach((btn) => {
       btn.addEventListener("click", () => setTool(btn.dataset.tool));
     });
+    commitSelBtn.addEventListener("click", () => commitSelection());
+    cancelSelBtn.addEventListener("click", () => cancelSelection());
     colorPicker.addEventListener("input", (e) => setColor(e.target.value));
     sizeSlider.addEventListener("input", (e) => {
       brushSize = Number(e.target.value);
@@ -1047,6 +1494,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
     redoBtn.addEventListener("click", redo);
     clearBtn.addEventListener("click", () => {
       commitActiveText();
+      destroySelectionOverlay();
       fillWhite();
       hasEdited = false;
       pushHistory();
@@ -1057,6 +1505,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
       const h = Number(heightInput.value);
       if (!Number.isFinite(w) || !Number.isFinite(h)) return;
       commitActiveText();
+      commitSelection({ silent: true });
       resizeCanvas(w, h);
       pushHistory();
       showToast("Resized to " + canvas.width + " × " + canvas.height);
@@ -1069,6 +1518,29 @@ export const PAINT_HTML = `<!DOCTYPE html>
 
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
+
+      if (activeSelection && !mod) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commitSelection();
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          cancelSelection();
+          return;
+        }
+        if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          deleteSelection();
+          return;
+        }
+        const step = e.shiftKey ? 10 : 1;
+        if (e.key === "ArrowLeft") { e.preventDefault(); activeSelection.x -= step; updateSelectionOverlayStyle(); return; }
+        if (e.key === "ArrowRight") { e.preventDefault(); activeSelection.x += step; updateSelectionOverlayStyle(); return; }
+        if (e.key === "ArrowUp") { e.preventDefault(); activeSelection.y -= step; updateSelectionOverlayStyle(); return; }
+        if (e.key === "ArrowDown") { e.preventDefault(); activeSelection.y += step; updateSelectionOverlayStyle(); return; }
+      }
 
       if (mod && key === "z") {
         e.preventDefault();
@@ -1089,6 +1561,8 @@ export const PAINT_HTML = `<!DOCTYPE html>
       if (mod) return;
 
       const map = {
+        s: "select",
+        f: "lasso",
         b: "brush",
         e: "eraser",
         l: "line",
@@ -1113,6 +1587,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
 
     // Initialize
     buildSwatches();
+    setCanvasDimensions(1000, 640);
     fillWhite();
     pushHistory();
   </script>
