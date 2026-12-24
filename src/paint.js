@@ -164,6 +164,65 @@ export const PAINT_HTML = `<!DOCTYPE html>
       font-weight: 600;
     }
 
+    .select-combo {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .select-combo > button:first-child {
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+      border-inline-end-width: 0;
+    }
+
+    .select-combo > button.combo-arrow {
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+      padding-inline: 0.4rem;
+    }
+
+    .select-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 140px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      padding: 0.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 30;
+    }
+
+    .select-menu button {
+      width: 100%;
+      justify-content: space-between;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      min-height: 34px;
+      padding: 0.25rem 0.6rem;
+    }
+
+    .select-menu button:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+
+    .select-menu button[aria-checked="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .menu-key {
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+
     button.primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -443,8 +502,18 @@ export const PAINT_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="group" role="toolbar" aria-label="Tools">
-      <button type="button" data-tool="select" aria-pressed="false" title="Square Select &amp; Move (S)">Select</button>
-      <button type="button" data-tool="lasso" aria-pressed="false" title="Free Select &amp; Move (F)">Free</button>
+      <div class="select-combo">
+        <button type="button" id="select-tool-btn" aria-pressed="false" title="Select &amp; Move (S / F)">Select</button>
+        <button type="button" id="select-menu-btn" class="combo-arrow" aria-haspopup="menu" aria-expanded="false" aria-controls="select-menu" aria-label="Choose selection shape">▾</button>
+        <div id="select-menu" class="select-menu" role="menu" aria-label="Selection shape" hidden>
+          <button type="button" role="menuitemradio" data-select-mode="select" aria-checked="true">
+            <span>Rectangle</span><span class="menu-key">S</span>
+          </button>
+          <button type="button" role="menuitemradio" data-select-mode="lasso" aria-checked="false">
+            <span>Custom</span><span class="menu-key">F</span>
+          </button>
+        </div>
+      </div>
       <button type="button" data-tool="brush" aria-pressed="true" title="Brush (B)">Brush</button>
       <button type="button" data-tool="eraser" aria-pressed="false" title="Eraser (E)">Eraser</button>
       <button type="button" data-tool="line" aria-pressed="false" title="Line (L)">Line</button>
@@ -556,8 +625,13 @@ export const PAINT_HTML = `<!DOCTYPE html>
     const statusCoords = document.getElementById("status-coords");
     const toastEl = document.getElementById("toast");
     const toolButtons = Array.from(document.querySelectorAll("[data-tool]"));
+    const selectToolBtn = document.getElementById("select-tool-btn");
+    const selectMenuBtn = document.getElementById("select-menu-btn");
+    const selectMenu = document.getElementById("select-menu");
+    const selectModeButtons = Array.from(document.querySelectorAll("[data-select-mode]"));
 
     let activeTool = "brush";
+    let selectMode = "select";
     let activeColor = "#18181b";
     let brushSize = 4;
     let isDrawing = false;
@@ -827,8 +901,27 @@ export const PAINT_HTML = `<!DOCTYPE html>
       restoreHistoryEntry(history[historyIndex]);
     }
 
+    function closeSelectMenu() {
+      selectMenu.hidden = true;
+      selectMenuBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function updateSelectControls() {
+      const isSelectActive = activeTool === "select" || activeTool === "lasso";
+      selectToolBtn.setAttribute("aria-pressed", String(isSelectActive));
+      selectMenuBtn.setAttribute("aria-pressed", String(isSelectActive));
+      selectToolBtn.textContent = selectMode === "lasso" ? "Custom" : "Select";
+      selectToolBtn.title = selectMode === "lasso" ? "Custom Select & Move (F)" : "Rectangle Select & Move (S)";
+      for (const btn of selectModeButtons) {
+        btn.setAttribute("aria-checked", String(btn.dataset.selectMode === selectMode));
+      }
+    }
+
     function setTool(tool) {
       commitActiveText();
+      if (tool === "select" || tool === "lasso") {
+        selectMode = tool;
+      }
       if (activeSelection && tool !== activeTool) {
         commitSelection({ silent: true });
       }
@@ -836,6 +929,7 @@ export const PAINT_HTML = `<!DOCTYPE html>
       for (const btn of toolButtons) {
         btn.setAttribute("aria-pressed", String(btn.dataset.tool === tool));
       }
+      updateSelectControls();
       canvas.classList.toggle("tool-eyedropper", tool === "eyedropper");
       canvas.classList.toggle("tool-text", tool === "text");
     }
@@ -1483,6 +1577,27 @@ export const PAINT_HTML = `<!DOCTYPE html>
     toolButtons.forEach((btn) => {
       btn.addEventListener("click", () => setTool(btn.dataset.tool));
     });
+    selectToolBtn.addEventListener("click", () => {
+      closeSelectMenu();
+      setTool(selectMode);
+    });
+    selectMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = selectMenu.hidden;
+      selectMenu.hidden = !willOpen;
+      selectMenuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+    selectModeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        closeSelectMenu();
+        setTool(btn.dataset.selectMode);
+      });
+    });
+    document.addEventListener("click", (e) => {
+      if (!selectMenu.hidden && !e.target.closest(".select-combo")) {
+        closeSelectMenu();
+      }
+    });
     commitSelBtn.addEventListener("click", () => commitSelection());
     cancelSelBtn.addEventListener("click", () => cancelSelection());
     colorPicker.addEventListener("input", (e) => setColor(e.target.value));
@@ -1518,6 +1633,11 @@ export const PAINT_HTML = `<!DOCTYPE html>
 
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
+
+      if (e.key === "Escape" && !selectMenu.hidden) {
+        closeSelectMenu();
+        return;
+      }
 
       if (activeSelection && !mod) {
         if (e.key === "Enter") {
